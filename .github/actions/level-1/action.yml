@@ -13,7 +13,7 @@ inputs:
     default: .level-1
   foundry-ref:
     description: The commit of SebastienDegodez/api-foundry whose `foundry generate` runs.
-    default: 402c4e38a16bcb94294684a5e75834224b67ddf0
+    default: b167272d7c489d063e127bd4348d76fe95e8427d
   propose:
     description: Also check each proposal and open its pull request (needs contents and pull-requests write).
     default: "false"
