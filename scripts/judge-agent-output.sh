@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Judges what the level 2 agent wants to deliver, before any pull request exists: each branch of its git bundles (or
-# each patch) is applied on a copy of the repository, linted, then judged by Microcks when the lint passes. Runs in the threat-detection job of gh-aw,
-# whose failure stops the safe outputs: no pull request is opened for a run the lint or Microcks rejects.
+# each patch) is applied on a copy of the repository; it may only add or change apis/<api>/<api>.examples.yaml files
+# (never a contract, an APIMetadata file or another examples file); then it is linted, then judged by Microcks when the
+# lint passes. Runs in the threat-detection job of gh-aw, whose failure stops the safe outputs: no pull request is
+# opened for a run that changes another file or that the lint or Microcks rejects.
 #
 #   judge-agent-output.sh <repository> <agent output directory> <output directory>
 #
@@ -15,7 +17,17 @@ output=$(cd "$3" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 failed=0
 
-judge() { # <label> <worktree>
+judge() { # <label> <worktree> <base commit>
+  local refused
+  # Only the examples file of each API, added or changed: `A` or `M`, at apis/<api>/<api>.examples.yaml.
+  refused=$(git -C "$2" diff --no-renames --name-status "$3" HEAD \
+    | awk -F '\t' '{ split($2, part, "/") } !(($1 == "A" || $1 == "M") && part[1] == "apis" && length(part) == 3 && part[3] == part[2] ".examples.yaml")')
+  if [ -n "$refused" ]; then
+    echo "Refusing $1: the agent may only change apis/<api>/<api>.examples.yaml, not:"
+    printf '%s\n' "$refused" | sed 's/^/  /'
+    failed=1
+    return
+  fi
   echo "Linting $1"
   if ! bash "$here/lint.sh" "$2" "$output/$1/lint"; then
     failed=1
@@ -33,13 +45,13 @@ for ref in $(git -C "$repository" for-each-ref --format='%(refname)' refs/judge/
   label=${ref#refs/judge/}
   worktree=$(mktemp -d)
   git -C "$repository" worktree add -q --detach "$worktree" "$ref"
-  judge "${label//\//-}" "$worktree"
+  judge "${label//\//-}" "$worktree" "$(git -C "$repository" merge-base HEAD "$ref")"
 done
 for patch in "$agent"/aw-*.patch; do
   label=$(basename "$patch" .patch)
   worktree=$(mktemp -d)
   git -C "$repository" worktree add -q --detach "$worktree" HEAD
   git -C "$worktree" -c user.name=judge -c user.email=judge@localhost am -q --3way "$patch"
-  judge "$label" "$worktree"
+  judge "$label" "$worktree" "$(git -C "$repository" rev-parse HEAD)"
 done
 exit "$failed"

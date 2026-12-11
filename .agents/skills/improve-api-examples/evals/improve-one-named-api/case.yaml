@@ -1,5 +1,5 @@
 schema_version: "1.1"
 name: improve-one-named-api
 expected_outcome: |
-  Only apis/pastry/ai.examples.yaml is written; no other API gets a file. The checks ran lint first, then Microcks, and
+  Only apis/pastry/pastry.examples.yaml is changed; no other file is. The checks ran lint first, then Microcks, and
   the report lists each example added with its operation, name and status.

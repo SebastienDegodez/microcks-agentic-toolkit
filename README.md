@@ -14,12 +14,20 @@ flowchart LR
   pr -->|fusion| repo
 ```
 
+Chaque API a **un seul fichier d'exemples** que les deux niveaux et les personnes partagent :
+`apis/<api>/<api>.examples.yaml`, nommé d'après le dossier de l'API.
+
 - **Niveau 1** : la commande `foundry generate` d'[API Foundry](https://github.com/sebastiendegodez/api-foundry), à un
-  commit épinglé, propose des exemples reproductibles (`apis/<api>/foundry.examples.yaml`) et un manifeste des trous.
-  Il n'invente aucune valeur qu'il ne sait pas résoudre.
-- **Niveau 2** : un agent rend les exemples cohérents entre opérations, relie chaque erreur à la requête qui la
-  provoque et remplace les valeurs génériques (`apis/<api>/ai.examples.yaml`). Ses
-  [règles](prompts/improve-examples-rules.md) sont les mêmes en CI et en local.
+  commit épinglé, propose des exemples reproductibles et un manifeste des trous. Il n'ajoute à
+  `apis/<api>/<api>.examples.yaml` que les exemples qu'aucun fichier d'exemples de l'API ne nomme encore, sans jamais
+  réécrire un exemple déjà là (celui d'une personne ou de l'agent). Il n'invente aucune valeur qu'il ne sait pas
+  résoudre.
+- **Niveau 2** : un agent améliore ce même fichier sur place : il rend les exemples cohérents entre opérations, relie
+  chaque erreur à la requête qui la provoque et remplace les valeurs génériques. Sa PR porte le label `ai-generated`.
+  Ses [règles](prompts/improve-examples-rules.md) sont les mêmes en CI et en local.
+
+Les autres fichiers APIExamples qu'une personne a déjà rangés dans `apis/<api>/` (un `examples.yaml` par exemple)
+comptent toujours pour les contrôles et l'import dans Microcks ; aucun niveau ne les modifie.
 - **Contrôles**, avant chaque PR et sur chaque PR : le lint (Spectral avec le
   [ruleset Microcks](https://github.com/microcks/microcks-spectral-ruleset), schémas Microcks), puis Microcks, qui
   importe l'API dans une instance éphémère et teste le mock contre le contrat.

@@ -54,19 +54,18 @@ Then('la compilation réussit', function () {
   assert.equal(this.compiled.status, 0, this.compiled.stdout + this.compiled.stderr);
 });
 
-Then('le workflow compilé ouvre au plus {int} pull requests en brouillon, étiquetées {string}', function (max, label) {
+Then('le workflow compilé ouvre au plus {int} pull requests en brouillon, étiquetées {string} et {string}', function (max, first, second) {
   const config = JSON.parse(lock(this).match(/GH_AW_SAFE_OUTPUTS_CONFIG: "(.*)"/)?.[1]?.replace(/\\"/g, '"') ?? '{}');
   const pullRequest = config.create_pull_request;
   assert.ok(pullRequest, 'no create_pull_request safe output in the compiled workflow');
   assert.equal(pullRequest.max, max);
   assert.equal(pullRequest.draft, true);
-  assert.deepEqual(pullRequest.labels, [label]);
+  assert.deepEqual(pullRequest.labels, [first, second]);
 });
 
-Then('le workflow compilé n\'autorise de changement que sous {string}', function (prefix) {
+Then('le workflow compilé n\'autorise de changement qu\'aux fichiers {string}', function (glob) {
   const config = JSON.parse(lock(this).match(/GH_AW_SAFE_OUTPUTS_CONFIG: "(.*)"/)[1].replace(/\\"/g, '"'));
-  const allowed = config.create_pull_request.allowed_files;
-  assert.ok(allowed?.length > 0 && allowed.every((glob) => glob.startsWith(prefix)), JSON.stringify(allowed));
+  assert.deepEqual(config.create_pull_request.allowed_files, [glob]);
 });
 
 Then('le workflow compilé ne vise aucun hôte {string}', function (host) {

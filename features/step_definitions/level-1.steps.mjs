@@ -66,6 +66,12 @@ Then('le manifeste signale que {string} n\'a aucune réponse d\'erreur proposée
   assert.ok(entry.gaps.includes('no-error-response'), JSON.stringify(entry));
 });
 
+Then('le manifeste dit que le niveau 1 ajoute {int} exemple(s) à {string}', function (count, file) {
+  const api = manifest(this).apis.find((entry) => entry.examplesFile === file);
+  assert.ok(api, `no API writes ${file}`);
+  assert.equal(api.operations.reduce((sum, operation) => sum + operation.new.length, 0), count);
+});
+
 Then('les deux propositions pour {string} sont identiques octet pour octet', function (api) {
   assert.equal(this.first.status, 0, this.first.stderr);
   const first = readFileSync(join(this.repo, '.first', api, 'examples.yaml'));
@@ -100,5 +106,5 @@ Then('l\'exemple {string} de {string} n\'a pas d\'en-tête Accept', function (na
 Given('le niveau 1 a ajouté sa proposition pour {string} au dépôt', function (api) {
   const run = this.run('level1.sh', [this.repo, this.out]);
   assert.equal(run.status, 0, run.stdout + run.stderr);
-  copyFileSync(join(this.out, api, 'examples.yaml'), join(this.repo, 'apis', api, 'foundry.examples.yaml'));
+  copyFileSync(join(this.out, api, 'examples.yaml'), join(this.repo, 'apis', api, `${api}.examples.yaml`));
 });

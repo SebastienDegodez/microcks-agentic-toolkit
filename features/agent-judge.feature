@@ -1,0 +1,50 @@
+# language: fr
+Fonctionnalité: Le juge de l'agent n'accepte que le fichier d'exemples de chaque API
+  Pour que l'agent du niveau 2 ne change jamais un contrat, un fichier APIMetadata ni un fichier d'exemples
+  qu'une personne a écrit à part, chaque branche qu'il veut livrer ne peut changer que apis/<api>/<api>.examples.yaml,
+  avant même le lint et Microcks.
+
+  Plan du Scénario: une branche de l'agent qui touche un autre fichier est refusée sans lancer Microcks
+    Étant donné un dépôt git dont l'API "customer-accounts" a déjà des exemples écrits à la main
+    Et l'agent veut livrer une branche "examples/customer-accounts" qui change "<fichier>"
+    Quand le juge de l'agent s'exécute
+    Alors le juge de l'agent est en échec
+    Et le juge de l'agent nomme le fichier "<fichier>"
+    Et Microcks n'a pas jugé la branche
+
+    Exemples:
+      | fichier                                    |
+      | apis/customer-accounts/openapi.yaml        |
+      | apis/customer-accounts/metadata.yaml       |
+      | apis/customer-accounts/examples.yaml       |
+      | apis/customer-accounts/ai.examples.yaml    |
+
+  @microcks
+  Scénario: une branche de l'agent qui ne change que <api>.examples.yaml passe le lint puis Microcks
+    Étant donné un dépôt git dont l'API "customer-accounts" a déjà des exemples écrits à la main
+    Et l'agent veut livrer une branche "examples/customer-accounts" qui écrit "apis/customer-accounts/customer-accounts.examples.yaml" :
+      """
+      apiVersion: mocks.microcks.io/v1alpha1
+      kind: APIExamples
+      metadata:
+        name: Customer accounts
+        version: "1.0.0"
+      operations:
+        GET /customers/by-siren/{siren}:
+          bakery-in-brest:
+            request:
+              parameters:
+                siren: "100000005"
+            response:
+              status: "200"
+              mediaType: application/json
+              body:
+                customerId: C-1005
+                siren: "100000005"
+                name: Boulangerie du Château
+                segment: TPE
+                customerSince: "2018-06-01"
+                declaredHeadcount: 5
+      """
+    Quand le juge de l'agent s'exécute
+    Alors le juge de l'agent est réussi

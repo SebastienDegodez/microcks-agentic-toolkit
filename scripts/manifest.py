@@ -1,5 +1,7 @@
 """Writes the manifest of a contracts repository after level 1: per API, its operations, the examples the repository
-already holds, the examples level 1 proposes, and the gaps the level 2 agent should work on.
+already holds (in every APIExamples file of the API), the examples level 1 proposes, those it adds because no examples
+file holds them yet (`new`, what merge-examples.py adds to apis/<api>/<api>.examples.yaml), and the gaps the level 2
+agent should work on.
 
     python3 manifest.py <repository> <level 1 output>
 """
@@ -101,6 +103,7 @@ def describe(api_dir, output):
                 "existingStatuses": statuses(have),
                 "proposed": sorted(propose),
                 "proposedStatuses": statuses(propose),
+                "new": sorted(str(example) for example in propose if str(example) not in {str(held) for held in have}),
                 "gaps": gaps,
             })
     info = contract.get("info") or {}
@@ -109,6 +112,7 @@ def describe(api_dir, output):
         "title": info.get("title"),
         "version": info.get("version"),
         "contract": f"apis/{name}/openapi.yaml",
+        "examplesFile": f"apis/{name}/{name}.examples.yaml",
         "existingFiles": [f"apis/{name}/{path.name}" for path, _ in examples_files(api_dir)],
         "existingExamples": sum(len(examples) for examples in existing.values()),
         "proposal": f"{name}/examples.yaml" if proposal else None,
@@ -133,13 +137,14 @@ def foundry(output):
 def summary(manifest):
     tool = manifest["foundry"]
     lines = ["## Level 1: deterministic proposals", "",
-             f"API Foundry `{tool['commit']}`, techniques: {', '.join(tool['techniques']) or 'standard'}.", "", "| API | Operations | Existing examples | Proposed examples | Gaps |", "| --- | --- | --- | --- | --- |"]
+             f"API Foundry `{tool['commit']}`, techniques: {', '.join(tool['techniques']) or 'standard'}.", "", "| API | Operations | Existing examples | Proposed examples | New examples | Gaps |", "| --- | --- | --- | --- | --- | --- |"]
     for api in manifest["apis"]:
         proposed = sum(len(op["proposed"]) for op in api["operations"])
+        new = sum(len(op["new"]) for op in api["operations"])
         gaps = sum(len(op["gaps"]) for op in api["operations"])
-        lines.append(f"| {api['name']} | {len(api['operations'])} | {api['existingExamples']} | {proposed} | {gaps} |")
+        lines.append(f"| {api['name']} | {len(api['operations'])} | {api['existingExamples']} | {proposed} | {new} | {gaps} |")
     for failure in manifest["failures"]:
-        lines.append(f"| {failure['api']} | refused: {failure['reason']} | | | |")
+        lines.append(f"| {failure['api']} | refused: {failure['reason']} | | | | |")
     return "\n".join(lines) + "\n"
 
 
