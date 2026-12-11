@@ -51,7 +51,7 @@ Fonctionnalité: Le juge de l'agent n'accepte que les fichiers d'exemples et de 
     Alors le juge de l'agent est réussi
 
   @microcks
-  Scénario: une branche de l'agent qui écrit un dispatcher dans <api>.metadata.yaml passe le lint puis Microcks
+  Scénario: une branche de l'agent qui entoure de FALLBACK le dispatcher de <api>.metadata.yaml passe le lint puis Microcks
     Étant donné un dépôt git dont l'API "customer-accounts" a déjà des exemples écrits à la main
     Et l'agent veut livrer une branche "examples/customer-accounts" qui écrit "apis/customer-accounts/customer-accounts.metadata.yaml" :
       """
@@ -61,7 +61,7 @@ Fonctionnalité: Le juge de l'agent n'accepte que les fichiers d'exemples et de 
         name: Customer accounts
         version: "1.0.0"
       operations:
-        GET /customers/by-siren/{siren}:
+        "GET /customers/by-siren/{siren}":
           dispatcher: FALLBACK
           dispatcherRules: |-
             {"dispatcher": "URI_PARTS", "dispatcherRules": "siren", "fallback": "unknown-999999999"}
