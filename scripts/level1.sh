@@ -42,7 +42,6 @@ for contract in "$repository"/apis/*/openapi.yaml; do
   if "$foundry" generate --contract "$contract" --team-space "$team" --output-directory "$work/out" --lang en "${technique_options[@]}" \
       > "$output/$api/report.txt" 2>&1; then
     find "$work/out" -name '*.examples.yaml' -exec mv {} "$output/$api/examples.yaml" \;
-    python3 "$here/accept-headers.py" "$contract" "$output/$api/examples.yaml"
   else
     printf '%s\t%s\n' "$api" "$(tail -n 1 "$output/$api/report.txt")" >> "$failures"
   fi

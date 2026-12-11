@@ -23,7 +23,7 @@ mock. Level 1's report sorts the values into three kinds; treat each kind this w
 | Level 1 says | What you do |
 | --- | --- |
 | nothing (the value comes from the contract, a team dictionary or a format) | keep it, unless coherence between operations needs another one |
-| "to review": generic value (`claimId-1`), deduced value (a required boolean, an error `code`) | replace it with a business value that fits the story |
+| "to review": generic value (`<field>-1`), deduced value (a required boolean, an error `code`) | replace it with a business value that fits the story |
 | "to complete": a required field level 1 found no value for, a body "off its schema", an example Microcks rejected | propose a value, so that the example works |
 
 Improve in this order:
@@ -37,10 +37,10 @@ Improve in this order:
    the contract does not declare; level 1 lists the expected errors the contract does not declare, leave them to a
    person.
 4. **Business values instead of provisional ones.** Replace each value "to review" with a value that fits the domain
-   the contract describes (a `litigation: true` claim is the one in dispute). Reuse the values of the examples a
+   the contract describes (a boolean that marks a state is `true` on the example that shows that state). Reuse the values of the examples a
    person wrote when they describe the same resource. Never keep a provisional value only because it passes the
    checks.
-5. **Names that say the case.** Example names in kebab-case that say what is shown (`unknown-siren`,
-   `claim-paid-in-full`), unique within the operation and different from the names already in the repository.
+5. **Names that say the case.** Example names in kebab-case that say what is shown (`unknown-<identifier>`,
+   `<resource>-<state>`), unique within the operation and different from the names already in the repository.
 
 Never invent a real person, a real company identifier or a secret: use obviously fictitious values.
