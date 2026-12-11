@@ -1,0 +1,23 @@
+# azure-pipelines/level-1.yml of a contracts repository on Azure Repos: level 1 proposals, checked, one pull request
+# per API.
+trigger:
+  branches:
+    include: [main]
+  paths:
+    include: [apis, .foundry]
+
+schedules:
+  - cron: "17 5 * * 1"
+    displayName: Every Monday
+    branches:
+      include: [main]
+
+resources:
+  repositories:
+    - repository: toolkit
+      type: git
+      name: Contracts/microcks-agentic-toolkit    # the mirror of the toolkit in Azure Repos (project/repository)
+      ref: refs/heads/main                         # pin a tag: refs/tags/<tag>
+
+extends:
+  template: azure-pipelines/level-1.yml@toolkit
