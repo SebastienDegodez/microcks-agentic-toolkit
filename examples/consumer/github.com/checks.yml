@@ -1,0 +1,13 @@
+# .github/workflows/checks.yml of a contracts repository: Lint → Microcks on each pull request.
+name: Checks
+on:
+  pull_request:
+    paths: ["apis/**", ".foundry/**"]
+jobs:
+  checks:
+    uses: SebastienDegodez/microcks-agentic-toolkit/.github/workflows/checks.yml@9f820ff2f80c078d509eca5e6a80b9ae6c97739e
+    with:
+      toolkit-ref: 9f820ff2f80c078d509eca5e6a80b9ae6c97739e
+    secrets:
+      # Reads the toolkit while it is private; leave the secret unset once it is public.
+      toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

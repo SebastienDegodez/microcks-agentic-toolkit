@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# The last step, once check-branches.sh has run the checks of each branch: pushes the branch and opens its pull
+# request on GitHub or Azure Repos, one per API, as a draft labelled `examples`, the result of every check in its
+# description. A branch whose lint failed is not proposed: its files are malformed. A branch Microcks rejects is proposed with the label
+# `needs-values`: level 1 invents no value for a required field it cannot resolve (no example, no dictionary entry), so
+# a person, a team dictionary or the level 2 agent completes it. A pull request already open is updated in place.
+#
+#   open-level1-prs.sh <repository> <level 1 output>
+#
+# Needs   FORGE: github (default) or azure-devops, and what scripts/forge/<forge>.sh needs; BASE_BRANCH, the branch the
+#         pull requests target (default: the branch checked out in <repository>); a git remote `origin` it can push to.
+set -euo pipefail
+
+repository=$(cd "$1" && pwd)
+output=$(cd "$2" && pwd)
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/lib/ci.sh"
+. "$here/forge/${FORGE:-github}.sh"
+base=${BASE_BRANCH:-$(git -C "$repository" rev-parse --abbrev-ref HEAD)}
+base=${base#refs/heads/}
+failed=0
+
+while read -r api branch; do
+  [ -n "$api" ] || continue
+  lint=$(jq -r .lint "$output/$api/checks.json")
+  microcks=$(jq -r .microcks "$output/$api/checks.json")
+  if [ "$lint" != passed ]; then
+    ci_error "Lint refuses the level 1 proposal for $api" "no pull request opened"
+    continue
+  fi
+  verdict=passed
+  labels=(examples)
+  if [ "$microcks" != passed ]; then
+    verdict=rejected
+    labels+=(needs-values)
+    ci_warning "Microcks rejects the level 1 proposal for $api" "the pull request is labelled needs-values"
+  fi
+  git -C "$repository" push -q --force origin "$branch"
+  if forge_pr_is_open "$branch"; then
+    echo "$api: pull request already open, branch updated"
+    continue
+  fi
+  body=$output/$api/pull-request.md
+  cat > "$body" <<BODY
+Level 1 proposes deterministic examples for \`$api\`, drawn by \`foundry generate\` (API Foundry) from the contract and the
+seed of \`.foundry/config.yaml\`.
+
+$(jq -r '"API Foundry `\(.foundry.commit)`, techniques: \(.foundry.techniques | join(", "))."' "$output/manifest.json")
+
+Checks run before this pull request, in order:
+
+1. **Lint: passed.** Spectral on the contract, the Microcks v1alpha1 schema on every examples and metadata file.
+2. **Microcks: $verdict.** $(if [ "$verdict" = passed ]; then echo "Imported with the other examples of the API, no contradiction with the contract."; else echo "Level 1 invents no value it cannot resolve; complete these examples before merging:"; fi)
+
+$(if [ "$verdict" = rejected ]; then jq -r '.apis[] | .failures[] | "- `\(.operation // "import")` \(.example // ""): \(.message | gsub("\n"; "; "))"' "$output/$api/judgement/judgement.json"; fi)
+
+| Operation | Gaps before |
+| --- | --- |
+$(jq -r --arg api "$api" '.apis[] | select(.name == $api) | .operations[] | "| `\(.key)` | \(if (.gaps | length) == 0 then "none" else (.gaps | join(", ")) end) |"' "$output/manifest.json")
+
+Coverage report:
+
+\`\`\`
+$(grep -v '^Written: ' "$output/$api/report.txt")
+\`\`\`
+
+The level 2 agent may refine these examples later in \`ai.examples.yaml\`.
+BODY
+  if ! number=$(forge_pr_create "$branch" "$base" "[examples] $api: level 1 proposals" "$body" "${labels[@]}" \
+      2> "$output/$api/create.err"); then
+    cat "$output/$api/create.err" >&2
+    ci_error "No pull request for $api" "branch $branch is pushed, but the forge refused the pull request: $(forge_refusal_hint "$output/$api/create.err")"
+    failed=1
+    continue
+  fi
+  echo "$api: pull request #$number opened"
+done < "$output/branches.txt"
+exit "$failed"

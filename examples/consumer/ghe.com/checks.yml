@@ -1,0 +1,15 @@
+# .github/workflows/checks.yml of a contracts repository: Lint → Microcks on each pull request.
+# On GHE.com, the toolkit is a mirror of SebastienDegodez/microcks-agentic-toolkit in the enterprise (here acme/).
+name: Checks
+on:
+  pull_request:
+    paths: ["apis/**", ".foundry/**"]
+jobs:
+  checks:
+    uses: acme/microcks-agentic-toolkit/.github/workflows/checks.yml@9f820ff2f80c078d509eca5e6a80b9ae6c97739e
+    with:
+      toolkit-repository: acme/microcks-agentic-toolkit
+      toolkit-ref: 9f820ff2f80c078d509eca5e6a80b9ae6c97739e
+    secrets:
+      # Reads the mirror when the job token cannot (a private mirror); leave the secret unset otherwise.
+      toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

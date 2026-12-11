@@ -1,0 +1,25 @@
+name: Checks of a contracts repository
+description: >-
+  The checks of every API under apis/, in order: the lint (Spectral with the Microcks ruleset on each contract, the
+  Microcks schemas on each examples and metadata file), then, when the lint passes, the Microcks judgement (each API
+  imported into a Microcks started by docker run, its mock tested against its contract). Fails when either refuses.
+inputs:
+  repository:
+    description: The contracts repository to check.
+    default: .
+  output:
+    description: Where the lint/ and judgement/ reports are written.
+    default: .checks
+  microcks-image:
+    description: The Microcks uber image to judge with.
+    default: quay.io/microcks/microcks-uber:latest-native
+runs:
+  using: composite
+  steps:
+    - name: Lint, then Microcks
+      shell: bash
+      env:
+        MICROCKS_IMAGE: ${{ inputs.microcks-image }}
+      run: |
+        pip install --quiet pyyaml jsonschema
+        bash "${{ github.action_path }}/../../../scripts/checks.sh" "${{ inputs.repository }}" "${{ inputs.output }}"

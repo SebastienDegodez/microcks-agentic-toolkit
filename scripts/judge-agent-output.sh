@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Judges what the level 2 agent wants to deliver, before any pull request exists: each branch of its git bundles (or
+# each patch) is applied on a copy of the repository, linted, then judged by Microcks when the lint passes. Runs in the threat-detection job of gh-aw,
+# whose failure stops the safe outputs: no pull request is opened for a run the lint or Microcks rejects.
+#
+#   judge-agent-output.sh <repository> <agent output directory> <output directory>
+#
+# Needs   MICROCKS_URL, like microcks-check.sh, and what lint.sh needs.
+set -euo pipefail
+
+repository=$(cd "$1" && pwd)
+agent=$2
+mkdir -p "$3"
+output=$(cd "$3" && pwd)
+here=$(cd "$(dirname "$0")" && pwd)
+failed=0
+
+judge() { # <label> <worktree>
+  echo "Linting $1"
+  if ! bash "$here/lint.sh" "$2" "$output/$1/lint"; then
+    failed=1
+    return
+  fi
+  echo "Judging $1"
+  bash "$here/microcks-check.sh" "$2" "$output/$1/judgement" || failed=1
+}
+
+shopt -s nullglob
+for bundle in "$agent"/aw-*.bundle; do
+  git -C "$repository" fetch -q "$bundle" '+refs/heads/*:refs/judge/*'
+done
+for ref in $(git -C "$repository" for-each-ref --format='%(refname)' refs/judge/); do
+  label=${ref#refs/judge/}
+  worktree=$(mktemp -d)
+  git -C "$repository" worktree add -q --detach "$worktree" "$ref"
+  judge "${label//\//-}" "$worktree"
+done
+for patch in "$agent"/aw-*.patch; do
+  label=$(basename "$patch" .patch)
+  worktree=$(mktemp -d)
+  git -C "$repository" worktree add -q --detach "$worktree" HEAD
+  git -C "$worktree" -c user.name=judge -c user.email=judge@localhost am -q --3way "$patch"
+  judge "$label" "$worktree"
+done
+exit "$failed"

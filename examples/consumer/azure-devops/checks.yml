@@ -1,0 +1,13 @@
+# azure-pipelines/checks.yml of a contracts repository on Azure Repos: Lint → Microcks on each pull request.
+# Azure Repos runs it on pull requests through a build validation branch policy on main, not through `pr:`.
+trigger: none
+
+resources:
+  repositories:
+    - repository: toolkit
+      type: git
+      name: Contracts/microcks-agentic-toolkit    # the mirror of the toolkit in Azure Repos (project/repository)
+      ref: refs/heads/main                         # pin a tag: refs/tags/<tag>
+
+extends:
+  template: azure-pipelines/checks.yml@toolkit
