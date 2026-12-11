@@ -5,7 +5,8 @@ APIMetadata. Le fichier d'exemples que les niveaux 1 et 2 écrivent est `apis/<a
 d'après le dossier : un seul par API, partagé avec les personnes. Le niveau 1 n'y ajoute que les exemples qu'aucun
 fichier d'exemples de l'API ne nomme encore et ne réécrit jamais un exemple déjà là ; l'agent l'améliore sur place.
 Les autres fichiers APIExamples (un `examples.yaml` écrit à la main, un ancien `foundry.examples.yaml` ou
-`ai.examples.yaml`) restent lus par les contrôles et par Microcks, mais plus aucun niveau ne les écrit.
+`ai.examples.yaml`) restent lus par les contrôles et par Microcks, mais plus aucun niveau ne les écrit. Quand un dispatcher ouvre un cas (un identifiant inconnu qui renvoie la 404
+déclarée, des exemples qui ne diffèrent que par le corps), l'agent l'écrit dans `apis/<api>/<api>.metadata.yaml`.
 
 Un fichier `.foundry/config.yaml` donne la graine du niveau 1 (`seed: "<nom du dépôt>"`) : même contrat
 et même graine donnent les mêmes propositions.

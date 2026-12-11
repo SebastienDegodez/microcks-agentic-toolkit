@@ -71,9 +71,11 @@ safe-outputs:
     labels: [examples, ai-generated]
     draft: true
     max: 5
-    # The examples file of each API, apis/<api>/<api>.examples.yaml; the judge checks the exact name.
+    # The examples and metadata files of each API, apis/<api>/<api>.{examples,metadata}.yaml; the judge checks the
+    # exact names.
     allowed-files:
       - "apis/*/*.examples.yaml"
+      - "apis/*/*.metadata.yaml"
   # The agent's branches are judged before any pull request exists: only apis/<api>/<api>.examples.yaml may change,
   # then the lint, then Microcks. A failure fails the detection job, and gh-aw opens no pull request. Microcks runs on
   # the runner, outside the agent's sandbox.
@@ -111,8 +113,9 @@ or an example that contradicts its contract fails the run and no pull request is
 ## What you change
 
 Pick at most ${{ github.aw.import-inputs.max-apis }} APIs, those with the most gaps first. For each one, improve the
-single file `apis/<api>/<api>.examples.yaml` in place, then open one pull request for that API alone. Never touch
-`openapi.yaml`, an APIMetadata file, or any other examples file: the judge refuses a branch that changes another file.
+single file `apis/<api>/<api>.examples.yaml` in place, then open one pull request for that API alone. When the rules
+call for a dispatcher, write it in `apis/<api>/<api>.metadata.yaml`. Never touch `openapi.yaml`, another APIMetadata
+file or any other examples file: the judge refuses a branch that changes another file.
 
 First bring in the examples level 1 proposes that no examples file of the API holds yet (the `new` of the manifest):
 `python3 .github/.toolkit/scripts/merge-examples.py /tmp/gh-aw/level-1/<api>/examples.yaml apis/<api>` adds them to

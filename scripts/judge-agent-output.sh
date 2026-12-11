@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Judges what the level 2 agent wants to deliver, before any pull request exists: each branch of its git bundles (or
-# each patch) is applied on a copy of the repository; it may only add or change apis/<api>/<api>.examples.yaml files
-# (never a contract, an APIMetadata file or another examples file); then it is linted, then judged by Microcks when the
+# each patch) is applied on a copy of the repository; it may only add or change apis/<api>/<api>.examples.yaml and
+# apis/<api>/<api>.metadata.yaml files (never a contract, a person's APIMetadata file or another examples file); then it is linted, then judged by Microcks when the
 # lint passes. Runs in the threat-detection job of gh-aw, whose failure stops the safe outputs: no pull request is
 # opened for a run that changes another file or that the lint or Microcks rejects.
 #
@@ -19,11 +19,12 @@ failed=0
 
 judge() { # <label> <worktree> <base commit>
   local refused
-  # Only the examples file of each API, added or changed: `A` or `M`, at apis/<api>/<api>.examples.yaml.
+  # Only the examples and metadata files of each API, added or changed: `A` or `M`, at apis/<api>/<api>.examples.yaml
+  # or apis/<api>/<api>.metadata.yaml.
   refused=$(git -C "$2" diff --no-renames --name-status "$3" HEAD \
-    | awk -F '\t' '{ split($2, part, "/") } !(($1 == "A" || $1 == "M") && part[1] == "apis" && length(part) == 3 && part[3] == part[2] ".examples.yaml")')
+    | awk -F '\t' '{ split($2, part, "/") } !(($1 == "A" || $1 == "M") && part[1] == "apis" && length(part) == 3 && (part[3] == part[2] ".examples.yaml" || part[3] == part[2] ".metadata.yaml"))')
   if [ -n "$refused" ]; then
-    echo "Refusing $1: the agent may only change apis/<api>/<api>.examples.yaml, not:"
+    echo "Refusing $1: the agent may only change apis/<api>/<api>.examples.yaml and apis/<api>/<api>.metadata.yaml, not:"
     printf '%s\n' "$refused" | sed 's/^/  /'
     failed=1
     return

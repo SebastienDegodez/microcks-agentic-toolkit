@@ -64,7 +64,8 @@ long reading of contracts stays out of the main conversation; otherwise do it yo
   examples the same way;
 - the API's entry of `.level-1/manifest.json`, `.level-1/<api>/examples.yaml` and its `report.txt`;
 - the contract `apis/<api>/openapi.yaml` and the examples files beside it: it changes only
-  `apis/<api>/<api>.examples.yaml`, never the contract, an APIMetadata file or another examples file;
+  `apis/<api>/<api>.examples.yaml` (and `apis/<api>/<api>.metadata.yaml` when the rules call for a dispatcher), never
+  the contract, another APIMetadata file or another examples file;
 - on a later round, the failures of step 4, verbatim;
 - what to return: the path it wrote and one line per example added or changed (operation, name, status, why).
 

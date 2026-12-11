@@ -63,9 +63,9 @@ Then('le workflow compilé ouvre au plus {int} pull requests en brouillon, étiq
   assert.deepEqual(pullRequest.labels, [first, second]);
 });
 
-Then('le workflow compilé n\'autorise de changement qu\'aux fichiers {string}', function (glob) {
+Then('le workflow compilé n\'autorise de changement qu\'aux fichiers {string} et {string}', function (examples, metadata) {
   const config = JSON.parse(lock(this).match(/GH_AW_SAFE_OUTPUTS_CONFIG: "(.*)"/)[1].replace(/\\"/g, '"'));
-  assert.deepEqual(config.create_pull_request.allowed_files, [glob]);
+  assert.deepEqual(config.create_pull_request.allowed_files, [examples, metadata]);
 });
 
 Then('le workflow compilé ne vise aucun hôte {string}', function (host) {

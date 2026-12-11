@@ -1,7 +1,8 @@
 # language: fr
-Fonctionnalité: Le juge de l'agent n'accepte que le fichier d'exemples de chaque API
+Fonctionnalité: Le juge de l'agent n'accepte que les fichiers d'exemples et de métadonnées de chaque API
   Pour que l'agent du niveau 2 ne change jamais un contrat, un fichier APIMetadata ni un fichier d'exemples
-  qu'une personne a écrit à part, chaque branche qu'il veut livrer ne peut changer que apis/<api>/<api>.examples.yaml,
+  qu'une personne a écrit à part, chaque branche qu'il veut livrer ne peut changer que apis/<api>/<api>.examples.yaml et
+  apis/<api>/<api>.metadata.yaml (où il écrit un dispatcher),
   avant même le lint et Microcks.
 
   Plan du Scénario: une branche de l'agent qui touche un autre fichier est refusée sans lancer Microcks
@@ -45,6 +46,25 @@ Fonctionnalité: Le juge de l'agent n'accepte que le fichier d'exemples de chaqu
                 segment: TPE
                 customerSince: "2018-06-01"
                 declaredHeadcount: 5
+      """
+    Quand le juge de l'agent s'exécute
+    Alors le juge de l'agent est réussi
+
+  @microcks
+  Scénario: une branche de l'agent qui écrit un dispatcher dans <api>.metadata.yaml passe le lint puis Microcks
+    Étant donné un dépôt git dont l'API "customer-accounts" a déjà des exemples écrits à la main
+    Et l'agent veut livrer une branche "examples/customer-accounts" qui écrit "apis/customer-accounts/customer-accounts.metadata.yaml" :
+      """
+      apiVersion: mocks.microcks.io/v1alpha1
+      kind: APIMetadata
+      metadata:
+        name: Customer accounts
+        version: "1.0.0"
+      operations:
+        GET /customers/by-siren/{siren}:
+          dispatcher: FALLBACK
+          dispatcherRules: |-
+            {"dispatcher": "URI_PARTS", "dispatcherRules": "siren", "fallback": "unknown-999999999"}
       """
     Quand le juge de l'agent s'exécute
     Alors le juge de l'agent est réussi

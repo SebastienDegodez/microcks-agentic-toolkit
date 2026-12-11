@@ -4,7 +4,9 @@ The rules every level 2 agent follows, in the GitHub Agentic Workflow (`.github/
 and in the local skill (`.agents/skills/improve-api-examples`). Platform-neutral: no path of a CI, no tool name.
 
 Per API, improve the single examples file `apis/<api>/<api>.examples.yaml` (named after the API's folder) in place.
-Never touch `openapi.yaml`, an APIMetadata file, or any other examples file of the API (a person's `examples.yaml`,
+When a dispatcher serves the examples better (rule 6), write it in `apis/<api>/<api>.metadata.yaml`, the only
+APIMetadata file you may write. Never touch `openapi.yaml`, another APIMetadata file, or any other examples file of
+the API (a person's `examples.yaml`,
 an older `foundry.examples.yaml` or `ai.examples.yaml`): they stay as they are, and a change to them is refused.
 
 `<api>.examples.yaml` is an APIExamples document (`apiVersion: mocks.microcks.io/v1alpha1`, `kind: APIExamples`,
@@ -42,5 +44,18 @@ Improve in this order:
    checks.
 5. **Names that say the case.** Example names in kebab-case that say what is shown (`unknown-<identifier>`,
    `<resource>-<state>`), unique within the operation and different from the names already in the repository.
+6. **A dispatcher when it opens a case, and only then.** Microcks infers how to pick an example from the contract
+   (path parameters: `URI_PARTS`, query parameters: `URI_PARAMS`, both: `URI_ELEMENTS`); add nothing for that.
+   Write an operation's dispatcher in `<api>.metadata.yaml` only when you are confident it gives the mock a case it
+   cannot serve otherwise:
+   - `FALLBACK` around the inferred dispatcher, so that any unknown identifier answers the declared 404 example
+     (`{"dispatcher": "URI_PARTS", "dispatcherRules": "<param>", "fallback": "<404 example name>"}`);
+   - `JSON_BODY` when the examples of a `POST`, `PUT` or `PATCH` differ only by their body: a JSON Pointer (`/field`)
+     with an operator (`equals`, `range`, `regexp`, `size`, `presence`) maps each value to an example name;
+   - `QUERY_HEADER` when they differ only by a request header;
+   - `JS` only when none of these can express it, as a short script returning an example name.
+   Every example name a rule returns exists in the API's examples. `<api>.metadata.yaml` is an APIMetadata document
+   (`apiVersion: mocks.microcks.io/v1alpha1`, `kind: APIMetadata`, `metadata.name` and `metadata.version` equal to the
+   contract's), its `dispatcherRules` a JSON string.
 
 Never invent a real person, a real company identifier or a secret: use obviously fictitious values.
