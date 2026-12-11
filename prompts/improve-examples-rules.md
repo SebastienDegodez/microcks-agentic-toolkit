@@ -52,7 +52,8 @@ Improve in this order:
    `<resource>-<state>`), unique within the operation and different from the names already in the repository.
 6. **A dispatcher when it opens a case, and only then.** Microcks infers how to pick an example from the contract
    (path parameters: `URI_PARTS`, query parameters: `URI_PARAMS`, both: `URI_ELEMENTS`); add nothing for that.
-   Set an operation's dispatcher only when you are confident it gives the mock a case it cannot serve otherwise:
+   Set an operation's dispatcher only when you are confident it gives the mock a case it cannot serve otherwise, and
+   pick the one that expresses the whole case (an operation has one dispatcher):
    - `FALLBACK` around the dispatcher in place (the inferred one, or the one `<api>.metadata.yaml` sets), so that any
      unknown identifier answers the declared 404 example, not only the identifier that example names
      (`{"dispatcher": "URI_PARTS", "dispatcherRules": "<param>", "fallback": "<404 example name>"}`). That example
@@ -60,7 +61,11 @@ Improve in this order:
    - `JSON_BODY` when the examples of a `POST`, `PUT` or `PATCH` differ only by their body: a JSON Pointer (`/field`)
      with an operator (`equals`, `range`, `regexp`, `size`, `presence`) maps each value to an example name;
    - `QUERY_HEADER` when they differ only by a request header;
-   - `JS` only when none of these can express it, as a short script returning an example name.
+   - `JS` when the case needs more than one of these: several criteria at once (path, query, headers and body), a
+     computation or a relation between values (a total, a date, two fields that must agree), or a default answer for
+     anything unknown across several criteria. A JavaScript dispatcher is the most powerful one: a short, readable
+     script that returns an example name, with a default example at its end. When a single declarative dispatcher
+     says the same thing, prefer it: a reviewer reads it at a glance.
    One operation's dispatcher lives in one APIMetadata file: Microcks keeps the one imported last, so the lint refuses
    two files that set it. When another APIMetadata file of the API already sets it, leave the operation alone and say
    in the pull request which dispatcher a person should set there.
