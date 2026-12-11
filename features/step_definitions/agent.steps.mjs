@@ -87,9 +87,17 @@ Given('le workflow github.com et le workflow GHE.com fournis en exemple', functi
   this.ghe = readFileSync(join(ROOT, 'examples', 'consumer', 'ghe.com', 'improve-examples.md'), 'utf8');
 });
 
-Then('ils ne diffèrent que par les blocs {string} et {string}', function (first, second) {
+Then('ils ne diffèrent que par les blocs {string}, {string} et {string}', function (first, second, third) {
   // A block is its key, its indented lines, and the comment lines just above it.
   const without = (text, block) => text.replace(new RegExp(`^(?:#.*\\n)*${block}:.*\\n(?:[ ]+.*\\n)*`, 'm'), '');
-  const rest = (text) => without(without(text, first), second);
+  const rest = (text) => [first, second, third].reduce(without, text);
   assert.equal(rest(this.github), rest(this.ghe));
+});
+
+Then('le workflow GHE.com donne au job la permission {string}', function (permission) {
+  const [scope, level] = permission.split(': ');
+  const block = this.ghe.match(/^permissions:\n((?:[ ]+.*\n)*)/m)[1];
+  assert.match(block, new RegExp(`^\\s+${scope}: ${level}$`, 'm'));
+  const github = this.github.match(/^permissions:\n((?:[ ]+.*\n)*)/m)[1];
+  assert.doesNotMatch(github, new RegExp(scope));
 });

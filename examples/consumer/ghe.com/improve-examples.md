@@ -7,6 +7,8 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  # Copilot inference with the job token, billed to the enterprise's Copilot plan: no COPILOT_GITHUB_TOKEN secret.
+  copilot-requests: write
 
 engine:
   id: copilot

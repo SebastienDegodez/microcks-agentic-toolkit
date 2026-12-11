@@ -72,9 +72,12 @@ Un workflow de GHE.com ne peut pas appeler un workflow de github.com : on recopi
 2. Copier les fichiers de [examples/consumer/ghe.com/](../examples/consumer/ghe.com/) : ils nomment la copie
    (`toolkit-repository`) au lieu du dépôt d'origine.
 3. Pour le niveau 2, `engine.api-target` donne le point d'entrée Copilot du tenant :
-   `copilot-api.<tenant>.ghe.com`. C'est la seule autre différence avec github.com.
+   `copilot-api.<tenant>.ghe.com`.
+4. Toujours pour le niveau 2, `permissions: copilot-requests: write` fait payer les requêtes Copilot par le plan
+   Copilot de l'entreprise, avec le jeton du job : pas de secret `COPILOT_GITHUB_TOKEN` (il serait ignoré). Il faut
+   Copilot et la facturation centralisée activés ; sinon, retirer la ligne et créer le secret comme sur github.com.
 
-Les réglages et le secret sont les mêmes que sur github.com. API Foundry (pour construire le niveau 1) et l'image
+Les autres réglages sont les mêmes que sur github.com. API Foundry (pour construire le niveau 1) et l'image
 Microcks restent téléchargées depuis github.com et quay.io : les runners doivent pouvoir les joindre.
 
 ## Azure DevOps

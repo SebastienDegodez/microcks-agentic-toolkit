@@ -20,6 +20,7 @@ Fonctionnalité: L'agent du niveau 2 est hérité d'un seul fichier commun, sur 
     Et le workflow compilé autorise le domaine "copilot-api.acme.ghe.com"
     Et le workflow compilé ouvre au plus 5 pull requests en brouillon, étiquetées "examples"
 
-  Scénario: les deux workflows ne diffèrent que par le moteur et la copie de la boîte à outils
+  Scénario: les deux workflows ne diffèrent que par le moteur, la copie de la boîte à outils et les requêtes Copilot du job
     Étant donné le workflow github.com et le workflow GHE.com fournis en exemple
-    Alors ils ne diffèrent que par les blocs "engine" et "imports"
+    Alors ils ne diffèrent que par les blocs "engine", "imports" et "permissions"
+    Et le workflow GHE.com donne au job la permission "copilot-requests: write"
