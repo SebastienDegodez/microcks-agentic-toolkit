@@ -5,6 +5,10 @@
 # lint passes. Runs in the threat-detection job of gh-aw, whose failure stops the safe outputs: no pull request is
 # opened for a run that changes another file or that the lint or Microcks rejects.
 #
+# A bundle that adds commits to a pull request already open is built on that pull request's branch: the judge fetches
+# the branches of `origin` first (with GH_TOKEN, when set, for a private repository), then judges everything the branch
+# holds that its base does not, the commits of earlier runs and of people included.
+#
 #   judge-agent-output.sh <repository> <agent output directory> <output directory>
 #
 # Needs   MICROCKS_URL, like microcks-check.sh, and what lint.sh needs.
@@ -39,6 +43,16 @@ judge() { # <label> <worktree> <base commit>
 }
 
 shopt -s nullglob
+if git -C "$repository" remote get-url origin > /dev/null 2>&1; then
+  auth=()
+  if [ -n "${GH_TOKEN:-}" ]; then
+    auth=(-c "http.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)")
+  fi
+  unshallow=()
+  [ "$(git -C "$repository" rev-parse --is-shallow-repository)" = true ] && unshallow=(--unshallow)
+  git -C "$repository" "${auth[@]}" fetch -q "${unshallow[@]}" origin '+refs/heads/*:refs/remotes/origin/*' \
+    || echo "Cannot fetch the branches of origin: a bundle built on a pull request's branch will not apply" >&2
+fi
 for bundle in "$agent"/aw-*.bundle; do
   git -C "$repository" fetch -q "$bundle" '+refs/heads/*:refs/judge/*'
 done

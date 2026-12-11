@@ -30,6 +30,20 @@ de démonstration branché de cette façon sur github.com.
 ② Contrôles à nouveau sur sa PR
 ```
 
+Une relance n'ouvre jamais une deuxième PR pour la même API : elle met à jour celle qui est encore ouverte.
+
+```
+PR ouverte pour l'API ?
+  non → nouvelle branche depuis main → nouvelle PR
+  oui → branche de la PR + merge de main (jamais de rebase ni de force push)
+        → ajoute seulement ce qui manque, garde ce qu'une personne y a corrigé
+        → pousse seulement si le fichier d'exemples change
+        → met à jour la description (et, au niveau 1, le label needs-values selon Microcks)
+```
+
+Le niveau 2 fait de même avec ses PR « ai-generated » (`push-to-pull-request-branch` et `update-pull-request` de
+gh-aw). Une branche en conflit avec main n'est pas touchée : le run le signale, à résoudre à la main.
+
 Le résumé du niveau 1 et chacune de ses PR disent quel commit d'API Foundry a tourné et quelles techniques
 (par défaut toutes : nominal, erreurs déclarées, valeurs limites, partitions d'équivalence).
 

@@ -3,7 +3,11 @@
 # request on GitHub or Azure Repos, one per API, as a draft labelled `examples`, the result of every check in its
 # description. A branch whose lint failed is not proposed: its files are malformed. A branch Microcks rejects is proposed with the label
 # `needs-values`: level 1 invents no value for a required field it cannot resolve (no example, no dictionary entry), so
-# a person, a team dictionary or the level 2 agent completes it. A pull request already open is updated in place.
+# a person, a team dictionary or the level 2 agent completes it.
+#
+# A pull request already open is updated in place, never replaced: its branch is pushed only when it moved, without
+# force (level1-branches.sh built it on top of the pull request's branch), and its description and the label
+# `needs-values` follow the checks of this run, so a person who completed the values sees the label go.
 #
 #   open-level1-prs.sh <repository> <level 1 output>
 #
@@ -20,12 +24,13 @@ base=${BASE_BRANCH:-$(git -C "$repository" rev-parse --abbrev-ref HEAD)}
 base=${base#refs/heads/}
 failed=0
 
-while read -r api branch; do
+while read -r api branch mode; do
   [ -n "$api" ] || continue
   lint=$(jq -r .lint "$output/$api/checks.json")
   microcks=$(jq -r .microcks "$output/$api/checks.json")
   if [ "$lint" != passed ]; then
-    ci_error "Lint refuses the level 1 proposal for $api" "no pull request opened"
+    ci_error "Lint refuses the level 1 proposal for $api" \
+      "$(if [ "$mode" = new ]; then echo "no pull request opened"; else echo "its pull request is left as it was"; fi)"
     continue
   fi
   verdict=passed
@@ -34,11 +39,6 @@ while read -r api branch; do
     verdict=rejected
     labels+=(needs-values)
     ci_warning "Microcks rejects the level 1 proposal for $api" "the pull request is labelled needs-values"
-  fi
-  git -C "$repository" push -q --force origin "$branch"
-  if forge_pr_is_open "$branch"; then
-    echo "$api: pull request already open, branch updated"
-    continue
   fi
   body=$output/$api/pull-request.md
   cat > "$body" <<BODY
@@ -67,7 +67,16 @@ $(grep -v '^Written: ' "$output/$api/report.txt")
 
 The level 2 agent may later improve these examples in place, in the same file, through its own pull request.
 BODY
-  if ! number=$(forge_pr_create "$branch" "$base" "[examples] $api: level 1 proposals" "$body" "${labels[@]}" \
+  title="[examples] $api: level 1 proposals"
+  if [ "$mode" != new ]; then
+    [ "$mode" = unchanged ] || git -C "$repository" push -q origin "$branch"
+    forge_pr_update "$branch" "$title" "$body"
+    if [ "$verdict" = rejected ]; then forge_pr_label "$branch" add needs-values; else forge_pr_label "$branch" remove needs-values; fi
+    echo "$api: pull request already open, $(if [ "$mode" = update ]; then echo "branch pushed and "; fi)description and labels updated"
+    continue
+  fi
+  git -C "$repository" push -q --force origin "$branch"
+  if ! number=$(forge_pr_create "$branch" "$base" "$title" "$body" "${labels[@]}" \
       2> "$output/$api/create.err"); then
     cat "$output/$api/create.err" >&2
     ci_error "No pull request for $api" "branch $branch is pushed, but the forge refused the pull request: $(forge_refusal_hint "$output/$api/create.err")"
