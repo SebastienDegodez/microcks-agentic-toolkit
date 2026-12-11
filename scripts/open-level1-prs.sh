@@ -43,7 +43,8 @@ while read -r api branch; do
   body=$output/$api/pull-request.md
   cat > "$body" <<BODY
 Level 1 proposes deterministic examples for \`$api\`, drawn by \`foundry generate\` (API Foundry) from the contract and the
-seed of \`.foundry/config.yaml\`.
+seed of \`.foundry/config.yaml\`. It adds to \`apis/$api/$api.examples.yaml\` only the examples no examples file of the API
+holds yet ($(jq -r --arg api "$api" '[.apis[] | select(.name == $api) | .operations[] | (.new // [])[]] | length' "$output/manifest.json") here): every example already there, written by a person or improved by the agent, is kept as it is.
 
 $(jq -r '"API Foundry `\(.foundry.commit)`, techniques: \(.foundry.techniques | join(", "))."' "$output/manifest.json")
 
@@ -64,7 +65,7 @@ Coverage report:
 $(grep -v '^Written: ' "$output/$api/report.txt")
 \`\`\`
 
-The level 2 agent may refine these examples later in \`ai.examples.yaml\`.
+The level 2 agent may later improve these examples in place, in the same file, through its own pull request.
 BODY
   if ! number=$(forge_pr_create "$branch" "$base" "[examples] $api: level 1 proposals" "$body" "${labels[@]}" \
       2> "$output/$api/create.err"); then
