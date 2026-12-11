@@ -6,7 +6,12 @@ d'après le dossier : un seul par API, partagé avec les personnes. Le niveau 1 
 fichier d'exemples de l'API ne nomme encore et ne réécrit jamais un exemple déjà là ; l'agent l'améliore sur place.
 Les autres fichiers APIExamples (un `examples.yaml` écrit à la main, un ancien `foundry.examples.yaml` ou
 `ai.examples.yaml`) restent lus par les contrôles et par Microcks, mais plus aucun niveau ne les écrit. Quand un dispatcher ouvre un cas (un identifiant inconnu qui renvoie la 404
-déclarée, des exemples qui ne diffèrent que par le corps), l'agent l'écrit dans `apis/<api>/<api>.metadata.yaml`.
+déclarée, des exemples qui ne diffèrent que par le corps), l'agent l'écrit dans `apis/<api>/<api>.metadata.yaml`,
+nommé comme le fichier d'exemples : y mettre aussi les dispatchers écrits à la main. Un seul fichier par opération :
+Microcks garde le dernier importé, le lint refuse donc deux fichiers qui fixent le même dispatcher.
+
+Les erreurs des exemples suivent le schéma d'erreur du contrat ; sans schéma propre, l'agent écrit un Problem Details
+(RFC 9457 : `type`, `title`, `status`, `detail`, `instance`).
 
 Un fichier `.foundry/config.yaml` donne la graine du niveau 1 (`seed: "<nom du dépôt>"`) : même contrat
 et même graine donnent les mêmes propositions.

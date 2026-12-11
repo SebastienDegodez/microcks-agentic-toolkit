@@ -38,6 +38,7 @@ def contract_findings(api, reports, severity):
 
 def file_problems(api_dir, checks):
     problems = []
+    dispatchers = {}
     for path in sorted(api_dir.glob("*.yaml")):
         if path.name == "openapi.yaml":
             continue
@@ -53,6 +54,17 @@ def file_problems(api_dir, checks):
         for error in checks[kind].iter_errors(document):
             where = "/".join(map(str, error.absolute_path)) or "document"
             problems.append({"file": relative, "rule": f"microcks-{kind}", "message": f"{where}: {error.message}"})
+        if kind == "APIMetadata":
+            for operation, settings in (document.get("operations") or {}).items():
+                if isinstance(settings, dict) and "dispatcher" in settings:
+                    dispatchers.setdefault(operation, []).append(relative)
+    # Microcks keeps the dispatcher of the APIMetadata imported last: two files that set one operation's dispatcher
+    # give a mock that depends on the import order.
+    for operation, files in dispatchers.items():
+        for relative in files if len(files) > 1 else []:
+            others = ", ".join(other for other in files if other != relative)
+            problems.append({"file": relative, "rule": "microcks-APIMetadata",
+                             "message": f"{operation}: its dispatcher is also set by {others}; set it in one file"})
     return problems
 
 

@@ -32,3 +32,22 @@ Fonctionnalité: Le lint vérifie la forme des contrats et des fichiers d'exempl
     Quand les contrôles s'exécutent
     Alors les contrôles sont en échec
     Et Microcks n'a pas été lancé
+
+  Scénario: deux fichiers APIMetadata qui fixent le dispatcher d'une même opération sont refusés
+    Étant donné un dépôt dont l'API "customer-accounts" a déjà des exemples écrits à la main
+    Et dont une personne a écrit le fichier "apis/customer-accounts/metadata.yaml" :
+      """
+      apiVersion: mocks.microcks.io/v1alpha1
+      kind: APIMetadata
+      metadata:
+        name: Customer accounts
+        version: "1.0.0"
+      operations:
+        GET /customers/by-siren/{siren}:
+          dispatcher: FALLBACK
+          dispatcherRules: |-
+            {"dispatcher": "URI_PARTS", "dispatcherRules": "siren", "fallback": "unknown-999999999"}
+      """
+    Quand le lint s'exécute
+    Alors le lint de "customer-accounts" est en échec
+    Et le lint nomme le fichier "apis/customer-accounts/metadata.yaml"
