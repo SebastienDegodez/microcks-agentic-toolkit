@@ -49,6 +49,12 @@ demo one is SebastienDegodez/microcks-agentic-workflow. A change here reaches th
 - Microcks pitfalls: a mock path writes spaces as `+`; a test run on a Microcks that just started can play no
   request, so the judge runs it again while the repository holds examples; a re-import keeps examples of the previous
   import, so the judge deletes the service first and judges one API per branch.
+- One pull request per API and per level, updated on each re-run, never replaced: level 1 builds on the branch of the
+  pull request still open (`level1-branches.sh`: merge of the base, never a rebase nor a force push, then only the
+  missing examples), pushes only when the examples file changes, and always refreshes the description and the label
+  `needs-values` from this run's checks. The agent does the same through `push-to-pull-request-branch` and
+  `update-pull-request`, on its pull requests only (title prefix and labels); the judge fetches `origin` so that it can
+  judge a bundle built on such a branch.
 - Checks run before a pull request exists, in order: lint, then Microcks only if the lint passes. A level 1 branch
   that fails the lint gets no pull request; one Microcks rejects gets `needs-values`. The agent's branches get no
   pull request on either failure.

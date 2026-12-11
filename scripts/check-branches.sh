@@ -13,7 +13,7 @@ repository=$(cd "$1" && pwd)
 output=$(cd "$2" && pwd)
 here=$(cd "$(dirname "$0")" && pwd)
 
-while read -r api branch; do
+while read -r api branch _; do
   [ -n "$api" ] || continue
   worktree=$(mktemp -d)
   git -C "$repository" worktree add -q --detach "$worktree" "$branch"

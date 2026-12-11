@@ -68,3 +68,19 @@ Fonctionnalité: Le juge de l'agent n'accepte que les fichiers d'exemples et de 
       """
     Quand le juge de l'agent s'exécute
     Alors le juge de l'agent est réussi
+
+  Scénario: les commits que l'agent ajoute à sa pull request ouverte sont jugés, même si la copie n'a pas sa branche
+    Étant donné un dépôt git dont l'API "customer-accounts" a déjà des exemples écrits à la main
+    Et la pull request de l'agent "examples/customer-accounts-1a2b" est ouverte sur origin
+    Et l'agent veut ajouter à "examples/customer-accounts-1a2b" un commit qui change "apis/customer-accounts/openapi.yaml"
+    Quand le juge de l'agent s'exécute depuis une copie de main seule
+    Alors le juge de l'agent est en échec
+    Et le juge de l'agent nomme le fichier "apis/customer-accounts/openapi.yaml"
+
+  @microcks
+  Scénario: les commits que l'agent ajoute à sa pull request ouverte passent le lint puis Microcks
+    Étant donné un dépôt git dont l'API "customer-accounts" a déjà des exemples écrits à la main
+    Et la pull request de l'agent "examples/customer-accounts-1a2b" est ouverte sur origin
+    Et l'agent veut ajouter à "examples/customer-accounts-1a2b" un commit qui change "apis/customer-accounts/customer-accounts.examples.yaml"
+    Quand le juge de l'agent s'exécute depuis une copie de main seule
+    Alors le juge de l'agent est réussi

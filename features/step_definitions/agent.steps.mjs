@@ -100,3 +100,16 @@ Then('le workflow GHE.com donne au job la permission {string}', function (permis
   const github = this.github.match(/^permissions:\n((?:[ ]+.*\n)*)/m)[1];
   assert.doesNotMatch(github, new RegExp(scope));
 });
+
+Then('le workflow compilé n\'ajoute ses commits et sa description qu\'à au plus {int} de ses pull requests ouvertes, titrées {string} et étiquetées {string} et {string}', function (max, prefix, first, second) {
+  const config = JSON.parse(lock(this).match(/GH_AW_SAFE_OUTPUTS_CONFIG: "(.*)"/)[1].replace(/\\"/g, '"'));
+  for (const type of ['push_to_pull_request_branch', 'update_pull_request']) {
+    const output = config[type];
+    assert.ok(output, `no ${type} safe output in the compiled workflow`);
+    assert.equal(output.max, max, type);
+    assert.equal(output.target, '*', type);
+    assert.equal(output.required_title_prefix ?? output.title_prefix, prefix, `${type}: ${JSON.stringify(output)}`);
+    assert.deepEqual(output.required_labels ?? output.labels, [first, second], `${type}: ${JSON.stringify(output)}`);
+  }
+  assert.equal(config.update_pull_request.allow_title ?? config.update_pull_request.title ?? false, false);
+});
