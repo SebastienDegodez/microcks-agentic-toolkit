@@ -1,0 +1,40 @@
+# The acceptance scenarios of features/: they run the scripts, the reusable actions' level 1 build, and compile the
+# consumer examples of the shared agent.
+name: Acceptance
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Every action and reusable workflow is pinned to a full commit SHA
+        run: bash scripts/check-pinned-actions.sh .
+      - name: Build the foundry command line
+        uses: ./.github/actions/level-1
+        with:
+          output: ${{ runner.temp }}/level-1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install gh-aw
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh extension install github/gh-aw
+      - run: npm ci
+      - name: Install the checks' Python packages
+        run: pip install --quiet pyyaml jsonschema
+      - name: Acceptance scenarios
+        env:
+          FOUNDRY_BIN: ${{ runner.temp }}/foundry-cli/foundry
+          GH_AW_BIN: gh-aw-wrapper
+        run: |
+          printf '#!/usr/bin/env bash\nexec gh aw "$@"\n' > "$RUNNER_TEMP/gh-aw-wrapper" && chmod +x "$RUNNER_TEMP/gh-aw-wrapper"
+          PATH="$RUNNER_TEMP:$PATH" npx cucumber-js

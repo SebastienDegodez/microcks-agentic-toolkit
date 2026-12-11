@@ -1,0 +1,10 @@
+# Contract lint of the checks before a pull request: Spectral's OpenAPI rules and the Microcks ruleset
+# (https://github.com/microcks/microcks-spectral-ruleset), pinned in package.json. Errors block, warnings inform.
+# The Microcks ruleset turns spectral:oas off, so it comes first and spectral:oas is turned back on after it.
+extends:
+  - "@microcks/spectral-ruleset"
+  - ["spectral:oas", "recommended"]
+rules:
+  # Examples are judged by Microcks against the contract, with every media type; Spectral reads an XML example given
+  # as a string as a type error.
+  oas3-valid-media-example: off

@@ -1,0 +1,64 @@
+# Level 1 on Azure Pipelines: proposals → one branch per API → Lint → Microcks → one draft pull request per API on
+# Azure Repos, the same scripts as on GitHub Actions. A contracts repository extends it, see
+# examples/consumer/azure-devops/level-1.yml: its pipeline declares this toolkit as the repository resource `toolkit`.
+# The project's build service needs Contribute, Create branch and Contribute to pull requests on the contracts
+# repository.
+parameters:
+  - name: foundryRef
+    displayName: The commit of SebastienDegodez/api-foundry whose `foundry generate` runs
+    type: string
+    default: 402c4e38a16bcb94294684a5e75834224b67ddf0
+  - name: microcksImage
+    type: string
+    default: quay.io/microcks/microcks-uber:latest-native
+  - name: pool
+    type: object
+    default:
+      vmImage: ubuntu-latest
+
+jobs:
+  - job: level1
+    displayName: Level 1 proposals
+    pool: ${{ parameters.pool }}
+    variables:
+      foundryCli: $(Pipeline.Workspace)/foundry-cli
+      apiFoundry: $(Agent.TempDirectory)/api-foundry
+    steps:
+      - checkout: self
+        path: contracts
+        persistCredentials: "true"
+      - checkout: toolkit
+        path: toolkit
+      - task: Cache@2
+        displayName: Restore the foundry command line
+        inputs:
+          key: 'foundry-cli | "$(Agent.OS)" | ${{ parameters.foundryRef }}'
+          path: $(foundryCli)
+          cacheHitVar: FOUNDRY_CLI_RESTORED
+      - script: bash "$(Agent.BuildDirectory)/toolkit/scripts/build-foundry.sh" fetch "${{ parameters.foundryRef }}" "$(apiFoundry)"
+        displayName: Fetch API Foundry at the pinned commit
+        condition: ne(variables.FOUNDRY_CLI_RESTORED, 'true')
+      - task: UseDotNet@2
+        displayName: Set up .NET
+        condition: ne(variables.FOUNDRY_CLI_RESTORED, 'true')
+        inputs:
+          useGlobalJson: true
+          workingDirectory: $(apiFoundry)
+      - script: bash "$(Agent.BuildDirectory)/toolkit/scripts/build-foundry.sh" build "$(apiFoundry)" "$(foundryCli)"
+        displayName: Build the foundry command line (Native AOT)
+        condition: ne(variables.FOUNDRY_CLI_RESTORED, 'true')
+      - script: pip install --quiet pyyaml jsonschema
+        displayName: Install the checks' Python packages
+      - script: bash "$(Agent.BuildDirectory)/toolkit/scripts/propose.sh" "$(Agent.BuildDirectory)/contracts" "$(Agent.TempDirectory)/level-1"
+        displayName: Propose, check, open the pull requests
+        env:
+          FOUNDRY_BIN: $(foundryCli)/foundry
+          MICROCKS_IMAGE: ${{ parameters.microcksImage }}
+          FORGE: azure-devops
+          SYSTEM_ACCESSTOKEN: $(System.AccessToken)
+          BASE_BRANCH: $(Build.SourceBranch)
+          GIT_AUTHOR_NAME: Azure Pipelines
+          GIT_AUTHOR_EMAIL: azure-pipelines@localhost
+      - publish: $(Agent.TempDirectory)/level-1
+        artifact: level-1
+        condition: always()

@@ -1,0 +1,9 @@
+{
+  "name": "microcks-agentic-toolkit-lint",
+  "private": true,
+  "description": "The pinned linter of the checks: Spectral with the Microcks ruleset.",
+  "dependencies": {
+    "@microcks/spectral-ruleset": "0.0.7",
+    "@stoplight/spectral-cli": "6.17.1"
+  }
+}

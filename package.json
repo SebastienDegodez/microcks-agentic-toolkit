@@ -1,0 +1,13 @@
+{
+  "name": "microcks-agentic-toolkit",
+  "private": true,
+  "type": "module",
+  "description": "Acceptance tests of the toolkit of a self-improving contracts repository (level 1, lint and Microcks checks, inherited agent).",
+  "scripts": {
+    "test": "cucumber-js",
+    "test:fast": "cucumber-js --tags 'not @microcks'"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^12.0.0"
+  }
+}

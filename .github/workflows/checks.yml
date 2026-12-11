@@ -1,0 +1,41 @@
+# The checks of a pull request of a contracts repository: Lint → Microcks. Reusable only: a contracts repository calls
+# it from its own pull requests, see examples/consumer/github.com/checks.yml. This repository holds no API, so it does
+# not run it on itself; acceptance.yml covers the scripts it calls.
+name: Checks
+
+on:
+  workflow_call:
+    inputs:
+      toolkit-repository:
+        description: This toolkit's repository, on the caller's host (a mirror on GHE.com).
+        type: string
+        default: SebastienDegodez/microcks-agentic-toolkit
+      toolkit-ref:
+        description: The commit of the toolkit; give the one the `uses:` line pins.
+        type: string
+        default: main
+    secrets:
+      toolkit-token:
+        description: A token that reads the toolkit, needed while it is private; the job token otherwise.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, then Microcks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch the toolkit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.toolkit-repository }}
+          ref: ${{ inputs.toolkit-ref }}
+          token: ${{ secrets.toolkit-token || github.token }}
+          path: .github/.toolkit
+          persist-credentials: false
+      - uses: ./.github/.toolkit/.github/actions/checks
+        with:
+          output: ${{ runner.temp }}/checks

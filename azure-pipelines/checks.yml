@@ -1,0 +1,27 @@
+# The checks of a pull request on Azure Pipelines: Lint → Microcks, the same scripts as on GitHub Actions.
+# A contracts repository extends it, see examples/consumer/azure-devops/checks.yml: its pipeline declares this toolkit
+# as the repository resource `toolkit`.
+parameters:
+  - name: microcksImage
+    type: string
+    default: quay.io/microcks/microcks-uber:latest-native
+  - name: pool
+    type: object
+    default:
+      vmImage: ubuntu-latest
+
+jobs:
+  - job: checks
+    displayName: Lint, then Microcks
+    pool: ${{ parameters.pool }}
+    steps:
+      - checkout: self
+        path: contracts
+      - checkout: toolkit
+        path: toolkit
+      - script: pip install --quiet pyyaml jsonschema
+        displayName: Install the checks' Python packages
+      - script: bash "$(Agent.BuildDirectory)/toolkit/scripts/checks.sh" "$(Agent.BuildDirectory)/contracts" "$(Agent.TempDirectory)/checks"
+        displayName: Lint, then Microcks
+        env:
+          MICROCKS_IMAGE: ${{ parameters.microcksImage }}
