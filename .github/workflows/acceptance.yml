@@ -20,6 +20,7 @@ jobs:
       - name: Build the foundry command line
         uses: ./.github/actions/level-1
         with:
+          repository: features/fixtures
           output: ${{ runner.temp }}/level-1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
