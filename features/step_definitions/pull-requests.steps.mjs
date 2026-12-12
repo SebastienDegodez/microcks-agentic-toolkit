@@ -173,3 +173,19 @@ Then('la pull request ne porte plus le label {string}', function (label) {
   assert.ok(recorded(this).some((request) => request.method === 'DELETE' && request.path.includes(`/pullrequests/1/labels/${label}?`)),
     this.result.stdout + this.result.stderr);
 });
+
+/** A CI checkout: main alone, one commit deep, with `origin` (actions/checkout's default). */
+When('le niveau 1 est relancé sur Azure Repos depuis un clone superficiel de main, Microcks acceptant {string}', async function (api) {
+  git(this, 'push', '-q', 'origin', 'main');
+  const shallow = mkdtempSync(join(tmpdir(), 'maw-shallow-'));
+  const cloned = spawnSync('git', ['clone', '-q', '--depth', '1', '--single-branch', '--branch', 'main', `file://${this.origin}`, shallow], { encoding: 'utf8' });
+  assert.equal(cloned.status, 0, cloned.stderr);
+  this.repo = shallow;
+  this.out = join(shallow, '.proposals');
+  assert.equal(this.run('level1.sh', [this.repo, this.out]).status, 0);
+  const branches = this.run('level1-branches.sh', [this.repo, this.out], this.azureEnv);
+  assert.equal(branches.status, 0, branches.stdout + branches.stderr);
+  this.branches = branches;
+  checked(this, api, 'passed');
+  await openPullRequests(this);
+});

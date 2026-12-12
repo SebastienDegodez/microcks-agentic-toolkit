@@ -40,12 +40,17 @@ for proposal in "$output"/*/examples.yaml; do
   mode=new
   if pull_request_open "$branch"; then
     mode=update
+    # A CI checkout is shallow (one commit): the merge needs the history down to the common ancestor.
+    if [ "$(git -C "$repository" rev-parse --is-shallow-repository)" = true ]; then
+      git -C "$repository" fetch -q --unshallow origin
+    fi
     git -C "$repository" fetch -q origin "+refs/heads/$branch:refs/remotes/origin/$branch"
     git -C "$repository" worktree add -q --detach "$worktree" "refs/remotes/origin/$branch"
-    if ! git -C "$worktree" "${bot[@]}" merge -q --no-edit "$base" > /dev/null 2>&1; then
+    if ! merged=$(git -C "$worktree" "${bot[@]}" merge -q --no-edit "$base" 2>&1); then
+      conflicts=$(git -C "$worktree" diff --name-only --diff-filter=U | paste -sd ' ')
       git -C "$worktree" merge --abort 2> /dev/null || true
       ci_warning "Level 1 cannot update the pull request of $api" \
-        "$branch conflicts with the base branch: resolve it by hand, level 1 updates it again on its next run"
+        "$(if [ -n "$conflicts" ]; then echo "$branch conflicts with the base branch on $conflicts: resolve it by hand, level 1 updates it again on its next run"; else echo "merging the base branch into $branch failed: $merged"; fi)"
       git -C "$repository" worktree remove --force "$worktree"
       continue
     fi
