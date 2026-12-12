@@ -25,16 +25,19 @@ de démonstration branché de cette façon sur github.com.
 ```
 ① Exemples déterministes          à la main, à chaque push sur apis/ ou .foundry/, ou chaque semaine
    (level-1.yml, « Deterministic examples »)
-   foundry generate → ajout à <api>.examples.yaml → lint → Microcks → une PR « level 1 » par API
-        │ réussi → lance ③ si l'IA peut tourner (secret COPILOT_GITHUB_TOKEN sur github.com,
-        │          permission copilot-requests sur GHE.com) ; sinon le run dit quoi ajouter
+   foundry generate → ajout à <api>.examples.yaml → lint → Microcks → une PR « [examples] » par API
+        │
+        │  une personne pose le label « ai-examples » sur la PR d'une API
         ▼
-③ Exemples IA                     enchaîné après ①, ou à la main
-   (improve-examples, « AI examples »)
-   l'agent relance le niveau 1, améliore <api>.examples.yaml → lint → Microcks → une PR « ai-generated »
+③ Exemples IA                     (improve-examples, « AI examples »), le label est retiré au lancement
+   l'agent merge main dans la branche de CETTE PR, améliore <api>.examples.yaml → lint → Microcks
+   → pousse sur la même PR, écrit sa section de description, ajoute le label ai-generated
         │
 ② Contrôles (checks.yml)          automatiques sur chaque PR : lint → Microcks
 ```
+
+Lancé à la main sans numéro de PR, l'agent reprend toutes les PR ouvertes et ouvre une PR pour une API qui n'en a pas.
+Une relance du niveau 1 réécrit sa partie de la description et garde la section de l'IA.
 
 Une relance n'ouvre jamais une deuxième PR pour la même API : elle met à jour celle qui est encore ouverte.
 
@@ -47,8 +50,8 @@ PR ouverte pour l'API ?
         → met à jour la description (et, au niveau 1, le label needs-values selon Microcks)
 ```
 
-Le niveau 2 fait de même avec ses PR « ai-generated » (`push-to-pull-request-branch` et `update-pull-request` de
-gh-aw). Une branche en conflit avec main n'est pas touchée : le run le signale, à résoudre à la main.
+Le niveau 2 pousse sur la même PR (`push-to-pull-request-branch`, `update-pull-request` en `replace-island` et
+`add-labels` de gh-aw). Une branche en conflit avec main n'est pas touchée : le run le signale, à résoudre à la main.
 
 Le résumé du niveau 1 et chacune de ses PR disent quel commit d'API Foundry a tourné et quelles techniques
 (par défaut toutes : nominal, erreurs déclarées, valeurs limites, partitions d'équivalence).
@@ -66,9 +69,6 @@ apporte au moins un exemple nouveau. À régler une fois :
 - *Settings › Actions › General › Allow GitHub Actions to create and approve pull requests* : à cocher, sinon la
   branche est poussée mais la PR est refusée (le run le dit).
 - Les labels `examples` et `needs-values` sont créés au premier usage.
-- Une fois le niveau 1 réussi, il lance le niveau 2 (`ai-workflow: improve-examples.lock.yml`, permission
-  `actions: write`) si le secret `COPILOT_GITHUB_TOKEN` existe ; sinon il le dit dans le run et s'arrête là. Retirer
-  `ai-workflow` pour garder le niveau 1 seul.
 
 **3. Niveau 2.** Copier [improve-examples.md](../examples/consumer/github.com/improve-examples.md) dans
 `.github/workflows/`, ainsi que [.github/aw/actions-lock.json](../.github/aw/actions-lock.json) (il épingle par SHA
@@ -76,7 +76,9 @@ les actions de gh-aw), lancer `gh aw compile` (extension [gh-aw](https://github.
 fichiers. À régler une fois :
 
 - le secret `COPILOT_GITHUB_TOKEN` : un jeton d'un compte qui a Copilot ;
-- le même réglage *Allow GitHub Actions to create and approve pull requests*.
+- le même réglage *Allow GitHub Actions to create and approve pull requests* ;
+- le label `ai-examples` : c'est lui qu'on pose sur une PR pour lancer l'IA dessus (le créer une fois, par exemple
+  `gh label create ai-examples`).
 
 L'agent ne peut changer que `apis/<api>/<api>.examples.yaml` : une branche qui touche un contrat, un fichier
 APIMetadata ou un autre fichier d'exemples est refusée avant le lint, et aucune PR n'est ouverte. Comme ce fichier
@@ -112,7 +114,6 @@ Un workflow de GHE.com ne peut pas appeler un workflow de github.com : on recopi
 4. Toujours pour le niveau 2, `permissions: copilot-requests: write` fait payer les requêtes Copilot par le plan
    Copilot de l'entreprise, avec le jeton du job : pas de secret `COPILOT_GITHUB_TOKEN` (il serait ignoré). Il faut
    Copilot et la facturation centralisée activés ; sinon, retirer la ligne et créer le secret comme sur github.com.
-   Le niveau 1 le sait par `copilot-requests: true` et lance alors le niveau 2 sans secret.
 
 Les autres réglages sont les mêmes que sur github.com. API Foundry (pour construire le niveau 1) et l'image
 Microcks restent téléchargées depuis github.com et quay.io : les runners doivent pouvoir les joindre.

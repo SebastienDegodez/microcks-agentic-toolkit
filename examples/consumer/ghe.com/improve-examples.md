@@ -1,8 +1,11 @@
 ---
 # Copy into .github/workflows/ of a contracts repository, then run `gh aw compile`.
 on:
-  # Started by the deterministic examples once they succeed (their weekly run included), or by hand.
-  workflow_dispatch:
+  # A person puts the label on the pull request of an API: the agent improves that pull request, then the label is
+  # removed so that it can be put again. Started by hand without a pull request number, it improves every API.
+  label_command:
+    name: ai-examples
+    events: [pull_request]
 
 permissions:
   contents: read

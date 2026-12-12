@@ -10,8 +10,17 @@ forge_pr_number() { # <branch> → the number of its open pull request
   gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOSITORY%%/*}:$1" --jq '.[0].number'
 }
 
-forge_pr_update() { # <branch> <title> <body file>
-  gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$(forge_pr_number "$1")" -f title="$2" -F body=@"$3" > /dev/null
+forge_pr_update() { # <branch> <title> <body file>; keeps the sections the agent wrote in the description
+  local number body
+  number=$(forge_pr_number "$1")
+  body=$(mktemp)
+  cp "$3" "$body"
+  # gh-aw writes the agent's section between <!-- gh-aw-island-start:<workflow> --> and <!-- gh-aw-island-end:… -->.
+  gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.body // ""' | awk '
+    /<!-- gh-aw-island-start:/ { inside = 1; if (!seen++) printf "\n" }
+    inside { print }
+    /<!-- gh-aw-island-end:/ { inside = 0 }' >> "$body"
+  gh api -X PATCH "repos/$GITHUB_REPOSITORY/pulls/$number" -f title="$2" -F body=@"$body" > /dev/null
 }
 
 forge_pr_label() { # <branch> add|remove <label>; removing a label the pull request does not carry is no error

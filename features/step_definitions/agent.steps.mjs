@@ -101,7 +101,7 @@ Then('le workflow GHE.com donne au job la permission {string}', function (permis
   assert.doesNotMatch(github, new RegExp(scope));
 });
 
-Then('le workflow compilé n\'ajoute ses commits et sa description qu\'à au plus {int} de ses pull requests ouvertes, titrées {string} et étiquetées {string} et {string}', function (max, prefix, first, second) {
+Then('le workflow compilé n\'ajoute ses commits et sa description qu\'à au plus {int} pull requests ouvertes, titrées {string} et étiquetées {string}', function (max, prefix, label) {
   const config = JSON.parse(lock(this).match(/GH_AW_SAFE_OUTPUTS_CONFIG: "(.*)"/)[1].replace(/\\"/g, '"'));
   for (const type of ['push_to_pull_request_branch', 'update_pull_request']) {
     const output = config[type];
@@ -109,7 +109,43 @@ Then('le workflow compilé n\'ajoute ses commits et sa description qu\'à au plu
     assert.equal(output.max, max, type);
     assert.equal(output.target, '*', type);
     assert.equal(output.required_title_prefix ?? output.title_prefix, prefix, `${type}: ${JSON.stringify(output)}`);
-    assert.deepEqual(output.required_labels ?? output.labels, [first, second], `${type}: ${JSON.stringify(output)}`);
+    assert.deepEqual(output.required_labels ?? output.labels, [label], `${type}: ${JSON.stringify(output)}`);
   }
   assert.equal(config.update_pull_request.allow_title ?? config.update_pull_request.title ?? false, false);
+});
+
+Given('le workflow github.com fourni en exemple', function () {
+  consumer(this, 'github.com');
+});
+
+When('il est compilé', function () {
+  compile(this);
+});
+
+function safeOutputs(world) {
+  return JSON.parse(lock(world).match(/GH_AW_SAFE_OUTPUTS_CONFIG: "(.*)"/)[1].replace(/\\"/g, '"'));
+}
+
+Then('il se lance quand le label {string} est posé sur une pull request, et retire ce label', function (label) {
+  const text = lock(this);
+  assert.match(text, /pull_request:\n\s+types:\n\s+- labeled/);
+  assert.match(text, new RegExp(`github\\.event\\.label\\.name == '${label}'`));
+  assert.match(text, /remove.*label/i);
+});
+
+Then('il n\'ajoute ses commits qu\'aux pull requests titrées {string} et étiquetées {string}', function (prefix, label) {
+  const output = safeOutputs(this).push_to_pull_request_branch;
+  assert.equal(output.required_title_prefix ?? output.title_prefix, prefix, JSON.stringify(output));
+  assert.deepEqual(output.required_labels ?? output.labels, [label], JSON.stringify(output));
+});
+
+Then('il réécrit seulement sa propre section de la description', function () {
+  const output = safeOutputs(this).update_pull_request;
+  assert.equal(output.operation ?? output.default_operation, 'replace-island', JSON.stringify(output));
+});
+
+Then('il étiquette {string} les pull requests qu\'il change', function (label) {
+  const output = safeOutputs(this).add_labels;
+  assert.ok(output, 'no add_labels safe output');
+  assert.deepEqual(output.allowed, [label], JSON.stringify(output));
 });
