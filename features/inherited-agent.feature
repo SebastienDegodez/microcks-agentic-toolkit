@@ -11,7 +11,7 @@ Fonctionnalité: L'agent du niveau 2 est hérité d'un seul fichier commun, sur 
     Et le workflow compilé ouvre au plus 5 pull requests en brouillon, étiquetées "examples" et "ai-generated"
     Et le workflow compilé n'autorise de changement qu'aux fichiers "apis/*/*.examples.yaml" et "apis/*/*.metadata.yaml"
     Et le workflow compilé ne vise aucun hôte "ghe.com"
-    Et le workflow compilé n'ajoute ses commits et sa description qu'à au plus 5 de ses pull requests ouvertes, titrées "[examples] " et étiquetées "examples" et "ai-generated"
+    Et le workflow compilé n'ajoute ses commits et sa description qu'à au plus 5 pull requests ouvertes, titrées "[examples] " et étiquetées "examples"
 
   Scénario: un dépôt GHE.com hérite du même agent en changeant seulement le point d'entrée Copilot
     Étant donné le workflow d'un dépôt qui importe l'agent commun avec le point d'entrée Copilot "copilot-api.acme.ghe.com"

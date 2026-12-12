@@ -65,7 +65,8 @@ Coverage report:
 $(grep -v '^Written: ' "$output/$api/report.txt")
 \`\`\`
 
-The level 2 agent may later improve these examples in place, in the same file, through its own pull request.
+Put the \`ai-examples\` label on this pull request to have the AI improve these examples here, in the same file; it
+writes its own section below and labels the pull request \`ai-generated\`.
 BODY
   title="[examples] $api: level 1 proposals"
   if [ "$mode" != new ]; then

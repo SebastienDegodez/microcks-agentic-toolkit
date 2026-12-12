@@ -1,4 +1,4 @@
-# azure-pipelines/level-1.yml of a contracts repository on Azure Repos: level 1 proposals, checked, one pull request
+# azure-pipelines/deterministic-examples.yml of a contracts repository on Azure Repos: level 1 proposals, checked, one pull request
 # per API.
 trigger:
   branches:
@@ -20,4 +20,4 @@ resources:
       ref: refs/heads/main                         # pin a tag: refs/tags/<tag>
 
 extends:
-  template: azure-pipelines/level-1.yml@toolkit
+  template: azure-pipelines/deterministic-examples.yml@toolkit

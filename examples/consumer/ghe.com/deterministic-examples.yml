@@ -1,4 +1,4 @@
-# .github/workflows/level-1.yml of a contracts repository: level 1 proposals, checked, one pull request per API.
+# .github/workflows/deterministic-examples.yml of a contracts repository: level 1 proposals, checked, one pull request per API.
 # On GHE.com, the toolkit is a mirror of SebastienDegodez/microcks-agentic-toolkit in the enterprise (here acme/).
 name: Deterministic examples
 on:
@@ -11,16 +11,12 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  actions: write   # starts the AI workflow once level 1 succeeds
 jobs:
   level-1:
-    uses: acme/microcks-agentic-toolkit/.github/workflows/level-1.yml@9f820ff2f80c078d509eca5e6a80b9ae6c97739e
+    uses: acme/microcks-agentic-toolkit/.github/workflows/deterministic-examples.yml@9f820ff2f80c078d509eca5e6a80b9ae6c97739e
     with:
       toolkit-repository: acme/microcks-agentic-toolkit
       toolkit-ref: 9f820ff2f80c078d509eca5e6a80b9ae6c97739e
-      ai-workflow: improve-examples.lock.yml
-      # The AI workflow calls Copilot with the job's permission: no secret.
-      copilot-requests: true
     secrets:
       # Reads the mirror when the job token cannot (a private mirror); leave the secret unset otherwise.
       toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

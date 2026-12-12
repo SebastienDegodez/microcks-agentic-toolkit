@@ -1,0 +1,20 @@
+# .github/workflows/deterministic-examples.yml of a contracts repository: level 1 proposals, checked, one pull request per API.
+name: Deterministic examples
+on:
+  push:
+    branches: [main]
+    paths: ["apis/**", ".foundry/**"]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  level-1:
+    uses: SebastienDegodez/microcks-agentic-toolkit/.github/workflows/deterministic-examples.yml@9f820ff2f80c078d509eca5e6a80b9ae6c97739e
+    with:
+      toolkit-ref: 9f820ff2f80c078d509eca5e6a80b9ae6c97739e
+    secrets:
+      # Reads the toolkit while it is private; leave the secret unset once it is public.
+      toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}

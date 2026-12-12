@@ -22,10 +22,11 @@ permissions:
   contents: read
   pull-requests: read
 
-# The whole history and the agent's branches: a re-run merges the base into the branch of its pull request still open.
+# The whole history and the branches of level 1 and of the agent: the agent merges the base into the branch of the
+# pull request it improves.
 checkout:
   fetch-depth: 0
-  fetch: ["examples/*"]
+  fetch: ["examples/*", "level-1/*"]
 
 
 steps:
@@ -54,24 +55,18 @@ steps:
     uses: ./.github/.toolkit/.github/actions/level-1
     with:
       output: /tmp/gh-aw/level-1
-  - name: The agent's pull requests still open, one branch each
+  - name: The pull requests to improve, one branch each
     env:
       GH_TOKEN: ${{ github.token }}
+      # The pull request the `ai-examples` label was put on; empty when started by hand: then every open one.
+      PULL_REQUEST: ${{ github.event.pull_request.number || inputs.item_number }}
     run: |
-      # A re-run improves the pull request already open for an API instead of opening another: the checkout fetched
-      # the branches; this lists which pull request is open for which API, and makes its branch a local branch.
-      echo "[]" > /tmp/gh-aw/open-pull-requests.json
-      gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
-        --jq '.[] | select(.title | startswith("[examples] ")) | select([.labels[].name] | index("ai-generated"))
-              | select(.head.repo.full_name == .base.repo.full_name) | "\(.number) \(.head.ref)"' |
-      while read -r number branch; do
-        api=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" --jq '.[].filename' \
-          | awk -F/ '$1 == "apis" && NF == 3 { print $2; exit }')
-        [ -n "$api" ] || continue
+      # The agent improves the pull request already open for an API, level 1's or its own, instead of opening another:
+      # the checkout fetched the branches; this lists which pull request is open for which API, and makes its branch a
+      # local branch.
+      bash .github/.toolkit/scripts/open-pull-requests.sh "$PULL_REQUEST" > /tmp/gh-aw/open-pull-requests.json
+      for branch in $(jq -r '.[].branch' /tmp/gh-aw/open-pull-requests.json); do
         git branch -f "$branch" "refs/remotes/origin/$branch"
-        jq --arg api "$api" --argjson number "$number" --arg branch "$branch" \
-          '. + [{api: $api, number: $number, branch: $branch}]' /tmp/gh-aw/open-pull-requests.json > /tmp/gh-aw/open.json
-        mv /tmp/gh-aw/open.json /tmp/gh-aw/open-pull-requests.json
       done
       git rev-parse HEAD > /tmp/gh-aw/base-commit
       cat /tmp/gh-aw/open-pull-requests.json
@@ -106,21 +101,27 @@ safe-outputs:
     allowed-files:
       - "apis/*/*.examples.yaml"
       - "apis/*/*.metadata.yaml"
-  # A re-run adds commits to the agent's pull request still open for an API (append only, never a force push), then
-  # rewrites its description: only one of its own, by the title prefix and the labels it opened them with. The judge
-  # below checks these commits like a new branch.
+  # The agent adds commits to the pull request still open for an API, level 1's or its own (append only, never a
+  # force push), then rewrites only its own section of the description: level 1 rewrites the rest at each run and keeps
+  # that section. Only pull requests of the examples, by their title prefix and label. The judge below checks these
+  # commits like a new branch.
   push-to-pull-request-branch:
     target: "*"
     required-title-prefix: "[examples] "
-    required-labels: [examples, ai-generated]
+    required-labels: [examples]
     if-no-changes: ignore
     max: 5
   update-pull-request:
     target: "*"
     required-title-prefix: "[examples] "
-    required-labels: [examples, ai-generated]
+    required-labels: [examples]
     title: false
-    operation: replace
+    operation: replace-island
+    max: 5
+  # A pull request the agent changed says so, whoever opened it.
+  add-labels:
+    target: "*"
+    allowed: [ai-generated]
     max: 5
   # The agent's branches are judged before any pull request exists or moves: only apis/<api>/<api>.examples.yaml may change,
   # then the lint, then Microcks. A failure fails the detection job, and gh-aw opens no pull request. Microcks runs on
@@ -158,11 +159,14 @@ or an example that contradicts its contract fails the run and no pull request is
 - `/tmp/gh-aw/level-1/<api>/examples.yaml`: the APIExamples level 1 proposes for that API, and `report.txt`, its
   coverage report.
 - `apis/<api>/openapi.yaml` (the contract, never changed) and the APIExamples files beside it.
-- `/tmp/gh-aw/open-pull-requests.json`: your pull requests still open, one per API at most (see below).
+- `/tmp/gh-aw/open-pull-requests.json`: the pull requests of the examples still open, level 1's or yours, one per API
+  at most (see below).
 
 ## What you change
 
-Pick at most ${{ github.aw.import-inputs.max-apis }} APIs, those with the most gaps first. For each one, improve the
+When a person put the `ai-examples` label on a pull request, `/tmp/gh-aw/open-pull-requests.json` holds that pull
+request alone: improve its API only, on its branch, and open no other pull request. Otherwise, pick at most
+${{ github.aw.import-inputs.max-apis }} APIs, those with the most gaps first. For each one, improve the
 single file `apis/<api>/<api>.examples.yaml` in place, then open one pull request for that API alone, or update the one
 still open. When the rules
 call for a dispatcher, write it in `apis/<api>/<api>.metadata.yaml`. Never touch `openapi.yaml`, another APIMetadata
@@ -178,19 +182,21 @@ skill, so that an agent improves examples the same way on any platform.
 
 ## The pull request
 
-One pull request per API, never two: a re-run improves the one still open instead of opening another.
-`/tmp/gh-aw/open-pull-requests.json` lists your pull requests still open, `{api, number, branch}` each, their branches
-already fetched as local branches; `/tmp/gh-aw/base-commit` holds the commit of the base branch.
+One pull request per API, never two: you improve the one still open, level 1's or yours, instead of opening another.
+`/tmp/gh-aw/open-pull-requests.json` lists them, `{api, number, branch}` each, their branches already fetched as local
+branches; `/tmp/gh-aw/base-commit` holds the commit of the base branch.
 
-- **An API with no open pull request:** improve its file on the base branch, then call `create_pull_request` on its
-  own branch `examples/<api>`; it is labelled `ai-generated`, which tells reviewers the AI wrote it. Title: the API's
-  title and what changed in a few words.
 - **An API whose pull request is open:** `git switch <branch>`, then `git merge --no-edit <base commit>` so that it
   holds what the base gained since (a merge, never a rebase: a person may have pushed there). Improve the file there,
-  keeping what a person changed on that branch, `git add` it, `git commit`, then call `push_to_pull_request_branch`
-  with that `branch` and `pull_request_number`, and `update_pull_request` with the same number and the whole new body.
-  When nothing needs to change, push nothing. Then `git switch --detach <base commit>` before the next API.
+  keeping what a person or level 1 wrote on that branch unless the rules say to correct it, `git add` it, `git commit`,
+  then call `push_to_pull_request_branch` with that `branch` and `pull_request_number`, `update_pull_request` with the
+  same number and your section of the body, and `add_labels` with `ai-generated`. When nothing needs to change, push
+  nothing. Then `git switch --detach <base commit>` before the next API.
+- **An API with no open pull request** (only when started by hand): improve its file on the base branch, then call
+  `create_pull_request` on its own branch `examples/<api>`; it is labelled `ai-generated`, which tells reviewers the AI
+  wrote it. Title: the API's title and what changed in a few words.
 
 Body, in English, starting with the line `Generated by AI, review needed.`: a table with one row per example added or
-changed (operation, name, status, why), then the gaps of the manifest it closes; for an open pull request, the body
-describes the whole pull request, not only this run. If no API needs a change, call `noop` with the reason.
+changed (operation, name, status, why), then the gaps of the manifest it closes. On an open pull request, your body is
+your own section of its description, kept apart from what level 1 writes: describe everything you changed on that pull
+request, not only this run. If no API needs a change, call `noop` with the reason.
