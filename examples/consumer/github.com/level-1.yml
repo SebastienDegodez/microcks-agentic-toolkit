@@ -1,5 +1,5 @@
 # .github/workflows/level-1.yml of a contracts repository: level 1 proposals, checked, one pull request per API.
-name: Level 1
+name: Deterministic examples
 on:
   push:
     branches: [main]
@@ -10,11 +10,15 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write   # starts the AI workflow once level 1 succeeds
 jobs:
   level-1:
     uses: SebastienDegodez/microcks-agentic-toolkit/.github/workflows/level-1.yml@9f820ff2f80c078d509eca5e6a80b9ae6c97739e
     with:
       toolkit-ref: 9f820ff2f80c078d509eca5e6a80b9ae6c97739e
+      ai-workflow: improve-examples.lock.yml
     secrets:
       # Reads the toolkit while it is private; leave the secret unset once it is public.
       toolkit-token: ${{ secrets.TOOLKIT_TOKEN }}
+      # Only its presence is read: without it, the AI workflow is not started.
+      copilot-token: ${{ secrets.COPILOT_GITHUB_TOKEN }}

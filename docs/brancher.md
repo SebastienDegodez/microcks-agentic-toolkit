@@ -23,16 +23,17 @@ de démonstration branché de cette façon sur github.com.
 ## Dans quel ordre
 
 ```
-① Niveau 1 (level-1.yml)          à la main, à chaque push sur apis/ ou .foundry/, ou chaque semaine
+① Exemples déterministes          à la main, à chaque push sur apis/ ou .foundry/, ou chaque semaine
+   (level-1.yml, « Deterministic examples »)
    foundry generate → ajout à <api>.examples.yaml → lint → Microcks → une PR « level 1 » par API
-        │
-② Contrôles (checks.yml)          automatiques sur chaque PR : lint → Microcks
-        │   on merge les PR du niveau 1
+        │ réussi → lance ③ si l'IA peut tourner (secret COPILOT_GITHUB_TOKEN sur github.com,
+        │          permission copilot-requests sur GHE.com) ; sinon le run dit quoi ajouter
         ▼
-③ Niveau 2 (improve-examples)     à la main, ou chaque semaine après le niveau 1
+③ Exemples IA                     enchaîné après ①, ou à la main
+   (improve-examples, « AI examples »)
    l'agent relance le niveau 1, améliore <api>.examples.yaml → lint → Microcks → une PR « ai-generated »
         │
-② Contrôles à nouveau sur sa PR
+② Contrôles (checks.yml)          automatiques sur chaque PR : lint → Microcks
 ```
 
 Une relance n'ouvre jamais une deuxième PR pour la même API : elle met à jour celle qui est encore ouverte.
@@ -65,6 +66,9 @@ apporte au moins un exemple nouveau. À régler une fois :
 - *Settings › Actions › General › Allow GitHub Actions to create and approve pull requests* : à cocher, sinon la
   branche est poussée mais la PR est refusée (le run le dit).
 - Les labels `examples` et `needs-values` sont créés au premier usage.
+- Une fois le niveau 1 réussi, il lance le niveau 2 (`ai-workflow: improve-examples.lock.yml`, permission
+  `actions: write`) si le secret `COPILOT_GITHUB_TOKEN` existe ; sinon il le dit dans le run et s'arrête là. Retirer
+  `ai-workflow` pour garder le niveau 1 seul.
 
 **3. Niveau 2.** Copier [improve-examples.md](../examples/consumer/github.com/improve-examples.md) dans
 `.github/workflows/`, ainsi que [.github/aw/actions-lock.json](../.github/aw/actions-lock.json) (il épingle par SHA
@@ -108,6 +112,7 @@ Un workflow de GHE.com ne peut pas appeler un workflow de github.com : on recopi
 4. Toujours pour le niveau 2, `permissions: copilot-requests: write` fait payer les requêtes Copilot par le plan
    Copilot de l'entreprise, avec le jeton du job : pas de secret `COPILOT_GITHUB_TOKEN` (il serait ignoré). Il faut
    Copilot et la facturation centralisée activés ; sinon, retirer la ligne et créer le secret comme sur github.com.
+   Le niveau 1 le sait par `copilot-requests: true` et lance alors le niveau 2 sans secret.
 
 Les autres réglages sont les mêmes que sur github.com. API Foundry (pour construire le niveau 1) et l'image
 Microcks restent téléchargées depuis github.com et quay.io : les runners doivent pouvoir les joindre.
