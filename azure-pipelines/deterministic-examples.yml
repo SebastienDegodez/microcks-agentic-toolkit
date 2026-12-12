@@ -1,6 +1,6 @@
 # Level 1 on Azure Pipelines: proposals → one branch per API → Lint → Microcks → one draft pull request per API on
 # Azure Repos, the same scripts as on GitHub Actions. A contracts repository extends it, see
-# examples/consumer/azure-devops/level-1.yml: its pipeline declares this toolkit as the repository resource `toolkit`.
+# examples/consumer/azure-devops/deterministic-examples.yml: its pipeline declares this toolkit as the repository resource `toolkit`.
 # The project's build service needs Contribute, Create branch and Contribute to pull requests on the contracts
 # repository.
 parameters:

@@ -1,6 +1,6 @@
 # Level 1 on the default branch of a contracts repository: proposals → one branch per API → Lint → Microcks → one
 # draft pull request per API. Reusable only: a contracts repository calls it, see
-# examples/consumer/github.com/level-1.yml. That repository must allow GitHub Actions to create pull requests
+# examples/consumer/github.com/deterministic-examples.yml. That repository must allow GitHub Actions to create pull requests
 # (Settings > Actions > General).
 name: Deterministic examples
 

@@ -24,12 +24,12 @@ de démonstration branché de cette façon sur github.com.
 
 ```
 ① Exemples déterministes          à la main, à chaque push sur apis/ ou .foundry/, ou chaque semaine
-   (level-1.yml, « Deterministic examples »)
+   (deterministic-examples.yml, « Deterministic examples »)
    foundry generate → ajout à <api>.examples.yaml → lint → Microcks → une PR « [examples] » par API
         │
         │  une personne pose le label « ai-examples » sur la PR d'une API
         ▼
-③ Exemples IA                     (improve-examples, « AI examples »), le label est retiré au lancement
+③ Exemples IA                     (ai-examples.md, « AI examples »), le label est retiré au lancement
    l'agent merge main dans la branche de CETTE PR, améliore <api>.examples.yaml → lint → Microcks
    → pousse sur la même PR, écrit sa section de description, ajoute le label ai-generated
         │
@@ -62,7 +62,7 @@ Le résumé du niveau 1 et chacune de ses PR disent quel commit d'API Foundry a 
 Chaque PR qui touche `apis/` ou `.foundry/` passe le lint puis Microcks. Pour bloquer la fusion sur un échec, rendre le
 contrôle « Lint, then Microcks » obligatoire dans la règle de protection de la branche principale.
 
-**2. Niveau 1.** Copier [level-1.yml](../examples/consumer/github.com/level-1.yml) dans `.github/workflows/`. À chaque
+**2. Niveau 1.** Copier [deterministic-examples.yml](../examples/consumer/github.com/deterministic-examples.yml) dans `.github/workflows/`. À chaque
 push sur la branche principale, à la main ou chaque lundi, il ouvre une PR brouillon par API dont la proposition
 apporte au moins un exemple nouveau. À régler une fois :
 
@@ -70,12 +70,13 @@ apporte au moins un exemple nouveau. À régler une fois :
   branche est poussée mais la PR est refusée (le run le dit).
 - Les labels `examples` et `needs-values` sont créés au premier usage.
 
-**3. Niveau 2.** Copier [improve-examples.md](../examples/consumer/github.com/improve-examples.md) dans
+**3. Niveau 2.** Copier [ai-examples.md](../examples/consumer/github.com/ai-examples.md) dans
 `.github/workflows/`, ainsi que [.github/aw/actions-lock.json](../.github/aw/actions-lock.json) (il épingle par SHA
 les actions de gh-aw), lancer `gh aw compile` (extension [gh-aw](https://github.github.com/gh-aw/)) et committer les
 fichiers. À régler une fois :
 
-- le secret `COPILOT_GITHUB_TOKEN` : un jeton d'un compte qui a Copilot ;
+- le secret `COPILOT_GITHUB_TOKEN` : un jeton d'un compte qui a Copilot (sur github.com seulement : sur GHE.com, la permission
+  `copilot-requests` du job le remplace, voir plus bas) ;
 - le même réglage *Allow GitHub Actions to create and approve pull requests* ;
 - le label `ai-examples` : c'est lui qu'on pose sur une PR pour lancer l'IA dessus (le créer une fois, par exemple
   `gh label create ai-examples`).
@@ -125,7 +126,7 @@ Le niveau 2 n'existe pas sur Azure DevOps ; les contrôles et le niveau 1 oui, a
 1. Recopier la boîte à outils dans Azure Repos (par exemple le dépôt `microcks-agentic-toolkit` du projet
    `Contracts`).
 2. Copier [checks.yml](../examples/consumer/azure-devops/checks.yml) et
-   [level-1.yml](../examples/consumer/azure-devops/level-1.yml) dans le dépôt de contrats, corriger le nom du projet et
+   [deterministic-examples.yml](../examples/consumer/azure-devops/deterministic-examples.yml) dans le dépôt de contrats, corriger le nom du projet et
    du dépôt de la copie (`resources.repositories`), puis créer un pipeline pour chacun.
 3. **Contrôles des PR** : Azure Repos les lance par une stratégie de branche (*Branch policies › Build validation*)
    sur la branche principale, avec le pipeline `checks`.

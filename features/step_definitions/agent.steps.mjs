@@ -9,28 +9,28 @@ const REMOTE_IMPORT = /(?:SebastienDegodez|acme)\/microcks-agentic-toolkit\/\.gi
 
 /** The consumer workflow, its remote import pointed at the shared file of this checkout so that it compiles offline. */
 function consumer(world, host) {
-  const text = readFileSync(join(ROOT, 'examples', 'consumer', host, 'improve-examples.md'), 'utf8');
+  const text = readFileSync(join(ROOT, 'examples', 'consumer', host, 'ai-examples.md'), 'utf8');
   const workflows = join(world.repo, '.github', 'workflows');
   mkdirSync(join(workflows, 'shared'), { recursive: true });
   cpSync(join(ROOT, '.github', 'workflows', 'shared'), join(workflows, 'shared'), { recursive: true });
-  writeFileSync(join(workflows, 'improve-examples.md'), text.replace(REMOTE_IMPORT, 'shared/microcks-agent.md'));
+  writeFileSync(join(workflows, 'ai-examples.md'), text.replace(REMOTE_IMPORT, 'shared/microcks-agent.md'));
   spawnSync('git', ['init', '-q', world.repo]);
 }
 
 function compile(world, env = {}) {
   const ghAw = process.env.GH_AW_BIN ?? 'gh-aw';
-  world.compiled = spawnSync(ghAw, ['compile', 'improve-examples', '--no-emit-attestation'], {
+  world.compiled = spawnSync(ghAw, ['compile', 'ai-examples', '--no-emit-attestation'], {
     cwd: world.repo,
     encoding: 'utf8',
     env: { ...process.env, ...env },
   });
   if (world.compiled.status !== 0 && /unknown flag/.test(world.compiled.stderr)) {
-    world.compiled = spawnSync(ghAw, ['compile', 'improve-examples'], { cwd: world.repo, encoding: 'utf8', env: { ...process.env, ...env } });
+    world.compiled = spawnSync(ghAw, ['compile', 'ai-examples'], { cwd: world.repo, encoding: 'utf8', env: { ...process.env, ...env } });
   }
 }
 
 function lock(world) {
-  return readFileSync(join(world.repo, '.github', 'workflows', 'improve-examples.lock.yml'), 'utf8');
+  return readFileSync(join(world.repo, '.github', 'workflows', 'ai-examples.lock.yml'), 'utf8');
 }
 
 Given('le workflow d\'un dépôt qui importe l\'agent commun avec le moteur Copilot par défaut', function () {
@@ -39,7 +39,7 @@ Given('le workflow d\'un dépôt qui importe l\'agent commun avec le moteur Copi
 
 Given('le workflow d\'un dépôt qui importe l\'agent commun avec le point d\'entrée Copilot {string}', function (target) {
   consumer(this, 'ghe.com');
-  assert.match(readFileSync(join(this.repo, '.github', 'workflows', 'improve-examples.md'), 'utf8'), new RegExp(target));
+  assert.match(readFileSync(join(this.repo, '.github', 'workflows', 'ai-examples.md'), 'utf8'), new RegExp(target));
 });
 
 When('le workflow est compilé', function () {
@@ -82,8 +82,8 @@ Then('le workflow compilé autorise le domaine {string}', function (domain) {
 });
 
 Given('le workflow github.com et le workflow GHE.com fournis en exemple', function () {
-  this.github = readFileSync(join(ROOT, 'examples', 'consumer', 'github.com', 'improve-examples.md'), 'utf8');
-  this.ghe = readFileSync(join(ROOT, 'examples', 'consumer', 'ghe.com', 'improve-examples.md'), 'utf8');
+  this.github = readFileSync(join(ROOT, 'examples', 'consumer', 'github.com', 'ai-examples.md'), 'utf8');
+  this.ghe = readFileSync(join(ROOT, 'examples', 'consumer', 'ghe.com', 'ai-examples.md'), 'utf8');
 });
 
 Then('ils ne diffèrent que par les blocs {string}, {string} et {string}', function (first, second, third) {
